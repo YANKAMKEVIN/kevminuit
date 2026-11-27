@@ -1,0 +1,351 @@
+import { indiceCourant, progression } from '../core/indices';
+import { DEF_SALLES, DEF_ZONES, sallesAccessibles, zonesDeLaSalle, zoneVisible } from '../core/monde';
+import { appliquer } from '../core/moteur';
+import { CATALOGUE } from '../core/objets';
+import { heureRecit } from '../core/score';
+import type { Action, EnigmeId, EtatJeu, Evenement, ObjetId, SalleId, VueId, ZoneId } from '../core/types';
+import { HAUTEUR_SCENE, LARGEUR_SCENE, type Rect } from './art/commun';
+import { iconeObjet } from './art/objets';
+import { h, vider } from './dom';
+import { dessinerAtelier, ZONES_ATELIER } from './scenes/atelier';
+import { dessinerCabinet, ZONES_CABINET } from './scenes/cabinet';
+import { dessinerCoupole, ZONES_COUPOLE } from './scenes/coupole';
+import { dessinerSerre, ZONES_SERRE } from './scenes/serre';
+import { documentVue } from './vues/documents';
+import { creerEnigme } from './vues/enigmes';
+import type { Audio } from './audio';
+
+const SCENES: Readonly<Record<SalleId, { dessiner: (e: EtatJeu) => string; zones: Partial<Record<ZoneId, Rect>> }>> = {
+  cabinet: { dessiner: dessinerCabinet, zones: ZONES_CABINET },
+  atelier: { dessiner: dessinerAtelier, zones: ZONES_ATELIER },
+  serre: { dessiner: dessinerSerre, zones: ZONES_SERRE },
+  coupole: { dessiner: dessinerCoupole, zones: ZONES_COUPOLE },
+};
+
+/** Toutes les zones de la soluce doivent avoir un rectangle dessiné (vérifié par les tests). */
+export function rectZone(z: ZoneId): Rect | undefined {
+  return SCENES[DEF_ZONES[z].salle].zones[z];
+}
+
+export interface HotesJeu {
+  audio: Audio;
+  reglages: () => { vibrations: boolean; zonesVisibles: boolean; animationsReduites: boolean };
+  sauver: (e: EtatJeu) => void;
+  fin: (e: EtatJeu) => void;
+  menu: () => void;
+}
+
+/**
+ * Écran de jeu : scène peinte + zones tactiles, narration, inventaire, gros plans et énigmes.
+ * Il ne contient aucune règle : chaque geste devient une `Action` envoyée au moteur.
+ */
+export class EcranJeu {
+  readonly el: HTMLElement;
+  private etat: EtatJeu;
+  private selection: ObjetId | null = null;
+  private scene = h('div.scene');
+  private calqueZones = h('div.zones');
+  private narration = h('div.narration', { role: 'status', 'aria-live': 'polite' });
+  private inventaire = h('div.inventaire', { role: 'toolbar', 'aria-label': 'Inventaire' });
+  private detail = h('div.detail-objet');
+  private horloge = h('span.horloge');
+  private jauge = h('span.jauge-remplie');
+  private titreSalle = h('div.titre-salle');
+  private onglets = h('nav.onglets', { 'aria-label': 'Salles' });
+  private modale: HTMLElement | null = null;
+  private salleAffichee: SalleId | null = null;
+  private minuteur = 0;
+  private dernierTic = performance.now();
+  private finEnCours = false;
+  private minuteurNarration = 0;
+
+  constructor(etat: EtatJeu, private hotes: HotesJeu) {
+    this.etat = etat;
+    const loupeZones = h('button.icone-bouton', { 'aria-label': 'Montrer les zones', title: 'Montrer les zones', 'data-test': 'montrer-zones', on: { click: () => this.flashZones() } }, '✦');
+    const indice = h('button.icone-bouton.indice', { 'aria-label': 'Indice', title: 'Indice', 'data-test': 'indice', on: { click: () => this.demanderIndice() } }, '?');
+    const menu = h('button.icone-bouton', { 'aria-label': 'Menu', 'data-test': 'menu', on: { click: () => hotes.menu() } }, '☰');
+    this.el = h(
+      'div.ecran.ecran-jeu',
+      {},
+      h('header.barre', {}, menu, h('div.centre-barre', {}, this.titreSalle, h('div.jauge', {}, this.jauge)), this.horloge, loupeZones, indice),
+      this.onglets,
+      h('div.cadre-scene', {}, this.scene, this.calqueZones, this.narration),
+      h('footer.pied', {}, this.detail, this.inventaire),
+    );
+    this.rendre(true);
+    this.minuteur = window.setInterval(() => this.tic(), 1000);
+    document.addEventListener('visibilitychange', this.surVisibilite);
+  }
+
+  private surVisibilite = () => {
+    this.dernierTic = performance.now();
+    if (document.hidden) this.hotes.sauver(this.etat);
+  };
+
+  detruire(): void {
+    window.clearInterval(this.minuteur);
+    window.clearTimeout(this.minuteurNarration);
+    document.removeEventListener('visibilitychange', this.surVisibilite);
+    this.hotes.sauver(this.etat);
+  }
+
+  get etatCourant(): EtatJeu {
+    return this.etat;
+  }
+
+  private tic(): void {
+    const maintenant = performance.now();
+    const ecart = maintenant - this.dernierTic;
+    this.dernierTic = maintenant;
+    if (document.hidden || this.etat.fini) return;
+    this.etat = appliquer(this.etat, { type: 'temps', ms: ecart }).etat;
+    this.majBarre();
+    if (Math.floor(this.etat.stats.tempsJeu / 1000) % 5 === 0) this.hotes.sauver(this.etat);
+  }
+
+  /** Envoie une action au moteur et joue ses conséquences. */
+  agir(a: Action): Evenement[] {
+    const r = appliquer(this.etat, a);
+    this.etat = r.etat;
+    this.jouerEvenements(r.evenements);
+    this.hotes.sauver(this.etat);
+    return r.evenements;
+  }
+
+  private jouerEvenements(evs: Evenement[]): void {
+    const messages: { texte: string; ton: string }[] = [];
+    let changeSalle = false;
+    const gains: ObjetId[] = [];
+    let ouvrirEnigme: EnigmeId | null = null;
+    let ouvrirVue: VueId | null = null;
+    for (const ev of evs) {
+      switch (ev.type) {
+        case 'message':
+          messages.push({ texte: ev.texte, ton: ev.ton ?? 'neutre' });
+          break;
+        case 'son':
+          this.hotes.audio.jouer(ev.son);
+          break;
+        case 'gain':
+          gains.push(ev.objet);
+          break;
+        case 'salle':
+          changeSalle = true;
+          break;
+        case 'enigme':
+          ouvrirEnigme = ev.enigme;
+          break;
+        case 'vue':
+          ouvrirVue = ev.vue;
+          break;
+        case 'perte':
+          if (this.selection === ev.objet) this.selection = null;
+          break;
+        case 'fin':
+          this.finEnCours = true;
+          break;
+      }
+    }
+    if (messages.some((m) => m.ton === 'echec') && this.hotes.reglages().vibrations) navigator.vibrate?.(40);
+    if (messages.some((m) => m.ton === 'succes') || gains.length) this.selection = null;
+    this.rendre(changeSalle);
+    for (const o of gains) this.animerGain(o);
+    if (messages.length) this.dire(messages);
+    if (this.finEnCours) {
+      this.fermerModale();
+      this.el.classList.add('final');
+      window.setTimeout(() => this.hotes.fin(this.etat), this.hotes.reglages().animationsReduites ? 300 : 3200);
+      return;
+    }
+    if (ouvrirEnigme) this.ouvrirEnigme(ouvrirEnigme);
+    else if (ouvrirVue) this.ouvrirVue(ouvrirVue);
+  }
+
+  private dire(messages: { texte: string; ton: string }[]): void {
+    vider(this.narration);
+    const dernier = messages.at(-1)!;
+    this.narration.className = `narration visible ton-${dernier.ton}`;
+    for (const m of messages) this.narration.append(h('p', {}, m.texte));
+    this.narration.dataset.test = 'narration';
+    // Le texte s'efface seul (temps de lecture proportionnel), et laisse passer les touchers vers la scène.
+    window.clearTimeout(this.minuteurNarration);
+    const mots = messages.reduce((n, m) => n + m.texte.split(' ').length, 0);
+    this.minuteurNarration = window.setTimeout(() => this.narration.classList.remove('visible'), 2500 + mots * 260);
+  }
+
+  private rendre(changeSalle = false): void {
+    const e = this.etat;
+    const def = SCENES[e.salle];
+    if (changeSalle || this.salleAffichee !== e.salle) {
+      this.scene.classList.remove('fondu');
+      void this.scene.offsetWidth;
+      this.scene.classList.add('fondu');
+      this.salleAffichee = e.salle;
+    }
+    this.scene.innerHTML = def.dessiner(e);
+    this.scene.dataset.salle = e.salle;
+    (this.scene.parentElement as HTMLElement | null)?.setAttribute('data-salle', e.salle);
+    // Zones tactiles.
+    vider(this.calqueZones);
+    this.calqueZones.classList.toggle('reperes', this.hotes.reglages().zonesVisibles);
+    for (const z of zonesDeLaSalle(e.salle)) {
+      const r = def.zones[z];
+      if (!r || !zoneVisible(e, z)) continue;
+      const b = h('button.zone', {
+        'data-zone': z,
+        'aria-label': DEF_ZONES[z].nom,
+        title: DEF_ZONES[z].nom,
+        style: `left:${(r.x / LARGEUR_SCENE) * 100}%;top:${(r.y / HAUTEUR_SCENE) * 100}%;width:${(r.l / LARGEUR_SCENE) * 100}%;height:${(r.h / HAUTEUR_SCENE) * 100}%`,
+        on: { click: () => this.toucherZone(z) },
+      });
+      this.calqueZones.append(b);
+    }
+    // En-tête.
+    this.titreSalle.innerHTML = `<strong>${DEF_SALLES[e.salle].nom}</strong><small>${DEF_SALLES[e.salle].sousTitre}</small>`;
+    vider(this.onglets);
+    const acces = sallesAccessibles(e);
+    if (acces.length > 1)
+      for (const s of acces)
+        this.onglets.append(
+          h('button.onglet' + (s === e.salle ? '.actif' : ''), { 'data-salle': s, on: { click: () => this.agir({ type: 'aller', salle: s }) } }, DEF_SALLES[s].nom.replace(/^(Le |La |L')/, '')),
+        );
+    this.majBarre();
+    this.rendreInventaire();
+  }
+
+  private majBarre(): void {
+    const t = heureRecit(this.etat.stats.tempsJeu);
+    this.horloge.textContent = t.texte;
+    this.horloge.classList.toggle('tard', t.h === 23 && t.m >= 50);
+    this.horloge.classList.toggle('passe', t.h === 0 || t.h < 23);
+    this.jauge.style.width = `${Math.round(progression(this.etat) * 100)}%`;
+  }
+
+  private rendreInventaire(): void {
+    vider(this.inventaire);
+    const inv = this.etat.inventaire;
+    if (!inv.length) this.inventaire.append(h('p.vide', {}, 'Vos poches sont vides. Touchez ce qui vous entoure.'));
+    for (const o of inv) {
+      const b = h('button.objet' + (this.selection === o ? '.choisi' : ''), {
+        'data-objet': o,
+        'aria-pressed': this.selection === o ? 'true' : 'false',
+        'aria-label': CATALOGUE[o].nom,
+        html: iconeObjet(o),
+        on: { click: () => this.toucherObjet(o) },
+      });
+      this.inventaire.append(b);
+    }
+    vider(this.detail);
+    if (this.selection) {
+      const o = this.selection;
+      this.detail.append(
+        h('span.nom', {}, CATALOGUE[o].nom),
+        h('span.aide', {}, 'Touchez un endroit pour l’utiliser, ou un autre objet pour les combiner.'),
+        h('button.mini', { 'data-test': 'examiner', on: { click: () => this.examiner(o) } }, 'Examiner'),
+      );
+      this.detail.classList.add('visible');
+    } else this.detail.classList.remove('visible');
+  }
+
+  private toucherZone(z: ZoneId): void {
+    this.hotes.audio.reveiller();
+    const objet = this.selection ?? undefined;
+    this.agir(objet ? { type: 'interagir', zone: z, objet } : { type: 'interagir', zone: z });
+  }
+
+  private toucherObjet(o: ObjetId): void {
+    this.hotes.audio.reveiller();
+    if (this.selection === o) this.selection = null;
+    else if (this.selection) {
+      const a = this.selection;
+      this.selection = null;
+      this.agir({ type: 'combiner', a, b: o });
+      return;
+    } else {
+      this.selection = o;
+      this.hotes.audio.jouer('clic');
+    }
+    this.rendreInventaire();
+  }
+
+  private examiner(o: ObjetId): void {
+    const d = CATALOGUE[o];
+    if (d.vue) return this.ouvrirVue(d.vue);
+    this.ouvrirModale(d.nom, h('div.examen', {}, h('div.grande-icone', { html: iconeObjet(o) }), h('p', {}, d.description)));
+  }
+
+  private animerGain(o: ObjetId): void {
+    const slot = this.inventaire.querySelector(`[data-objet="${o}"]`);
+    slot?.classList.add('nouveau');
+    if (this.hotes.reglages().animationsReduites) return;
+    const vol = h('div.vol-objet', { html: iconeObjet(o) });
+    this.el.append(vol);
+    const cible = slot?.getBoundingClientRect();
+    if (cible) {
+      vol.style.setProperty('--x', `${cible.left + cible.width / 2}px`);
+      vol.style.setProperty('--y', `${cible.top + cible.height / 2}px`);
+    }
+    window.setTimeout(() => vol.remove(), 900);
+  }
+
+  private flashZones(): void {
+    this.calqueZones.classList.remove('flash');
+    void this.calqueZones.offsetWidth;
+    this.calqueZones.classList.add('flash');
+  }
+
+  private demanderIndice(): void {
+    const ind = indiceCourant(this.etat);
+    const corps = h(
+      'div.indice-boite',
+      {},
+      h('p', {}, 'Un indice ajoute du temps à votre bilan et peut coûter une étoile. Les indices deviennent de plus en plus précis.'),
+      h(
+        'button.bouton.principal',
+        {
+          'data-test': 'confirmer-indice',
+          on: {
+            click: () => {
+              this.fermerModale();
+              this.agir({ type: 'indice' });
+            },
+          },
+        },
+        ind.dernier && ind.niveau > 0 ? 'Revoir la solution' : 'Révéler un indice',
+      ),
+    );
+    this.ouvrirModale('Besoin d’aide ?', corps);
+  }
+
+  private ouvrirVue(v: VueId): void {
+    const d = documentVue(v, this.etat);
+    this.ouvrirModale(d.titre, h('div.document', { html: d.html }));
+  }
+
+  private ouvrirEnigme(id: EnigmeId): void {
+    const vue = creerEnigme(id, this.etat, {
+      clic: () => this.hotes.audio.jouer('clic'),
+      soumettre: (rep) => {
+        const evs = this.agir({ type: 'resoudre', reponse: rep });
+        const ok = evs.some((e) => e.type === 'message' && e.ton === 'succes');
+        if (ok && !this.finEnCours) this.fermerModale();
+        return ok;
+      },
+    });
+    this.ouvrirModale(vue.titre, h('div.enigme', {}, h('p.consigne', {}, vue.consigne), vue.el), `modale-${id}`);
+  }
+
+  ouvrirModale(titre: string, contenu: HTMLElement, classe = ''): void {
+    this.fermerModale();
+    const fermer = h('button.fermer', { 'aria-label': 'Fermer', 'data-test': 'fermer', on: { click: () => this.fermerModale() } }, '×');
+    const panneau = h('div.panneau', { role: 'dialog', 'aria-modal': 'true', 'aria-label': titre }, h('div.entete-panneau', {}, h('h2', {}, titre), fermer), contenu);
+    this.modale = h('div.modale' + (classe ? `.${classe}` : ''), { 'data-test': 'modale', on: { click: (e) => e.target === this.modale && this.fermerModale() } }, panneau);
+    this.el.append(this.modale);
+    fermer.focus({ preventScroll: true });
+  }
+
+  fermerModale(): void {
+    this.modale?.remove();
+    this.modale = null;
+  }
+}
