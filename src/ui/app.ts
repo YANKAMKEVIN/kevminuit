@@ -32,6 +32,8 @@ function stockageNavigateur(): Stockage {
   }
 }
 
+export type Ecran = 'titre' | 'intro' | 'jeu' | 'fin';
+
 /** Chef d'orchestre : sauvegarde, réglages, audio et enchaînement des écrans. */
 export class App {
   readonly audio = new Audio();
@@ -40,6 +42,8 @@ export class App {
   origine: Origine;
   readonly modeRobot = new URLSearchParams(location.search).has('robot');
   jeu: EcranJeu | null = null;
+  /** Écran affiché (bouton retour de l'appli Android, parcours automatisés). */
+  ecran: Ecran = 'titre';
   private avertissement: string | null = null;
 
   constructor(private racine: HTMLElement) {
@@ -73,7 +77,8 @@ export class App {
     document.documentElement.classList.toggle('sobre', this.reglages.animationsReduites || this.modeRobot);
   }
 
-  private afficher(el: HTMLElement): void {
+  private afficher(el: HTMLElement, ecran: Ecran): void {
+    this.ecran = ecran;
     this.jeu?.detruire();
     this.jeu = null;
     vider(this.racine);
@@ -94,6 +99,7 @@ export class App {
         reglages: () => this.ouvrirReglages(),
         audio: this.audio,
       }),
+      'titre',
     );
   }
 
@@ -105,11 +111,11 @@ export class App {
       this.lancer(this.sauvegarde.partie);
     };
     if (this.modeRobot) return demarrer();
-    this.afficher(ecranIntro(demarrer, this.audio));
+    this.afficher(ecranIntro(demarrer, this.audio), 'intro');
   }
 
   lancer(partie: EtatJeu): void {
-    this.afficher(h('div'));
+    this.afficher(h('div'), 'jeu');
     this.jeu = new EcranJeu(partie, {
       audio: this.audio,
       reglages: () => this.reglages,
@@ -134,10 +140,10 @@ export class App {
     r.cometeVue ||= b.comete;
     this.sauvegarde.partie = e;
     this.sauver();
-    this.afficher(ecranFin(b, { rejouer: () => this.nouvellePartie(), titre: () => this.titre() }));
+    this.afficher(ecranFin(b, { rejouer: () => this.nouvellePartie(), titre: () => this.titre() }), 'fin');
   }
 
-  private menu(): void {
+  menu(): void {
     if (!this.jeu) return;
     const jeu = this.jeu;
     const corps = h(

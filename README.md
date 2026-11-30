@@ -36,3 +36,20 @@ npm run build:single  # un seul fichier HTML autonome
 ```
 
 La CI (GitHub Actions) bloque toute régression et publie `dist/` sur GitHub Pages à chaque push sur `main`.
+
+## Appli Android
+
+L'APK se télécharge depuis le téléphone : <https://github.com/yankamkevin/kevminuit/releases/latest/download/kevminuit.apk> (l'ouvrir, puis autoriser l'installation).
+
+- Plein écran, écran toujours allumé, icône et écran de démarrage tirés de l'affiche du titre.
+- Bouton retour : il ferme d'abord le panneau ouvert, ouvre la pause en partie, ramène au titre depuis l'introduction et la fin, et quitte l'appli depuis le titre.
+- L'horloge du récit s'arrête quand l'appli passe derrière, et la partie est sauvegardée.
+- Tout est embarqué (polices comprises) : l'appli marche hors ligne.
+
+La CI (`.github/workflows/android.yml`) construit l'APK, le fait jouer sur un émulateur Android (`tests/e2e/android.mjs`) puis le publie dans les Releases à chaque fusion. Signature : secrets `ANDROID_KEYSTORE_BASE64` et `ANDROID_KEYSTORE_PASSWORD`, créés par `bash mobile/creer-cle.sh`.
+
+```
+npm run mobile:sync    # build + contrôle hors ligne + copie dans android/
+npm run mobile:icones  # régénère les icônes depuis mobile/source-icone.png
+npm run mobile:test    # parcours sur un Android branché (adb)
+```
