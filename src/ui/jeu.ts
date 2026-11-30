@@ -58,6 +58,7 @@ export class EcranJeu {
   private dernierTic = performance.now();
   private finEnCours = false;
   private minuteurNarration = 0;
+  private enVeille = false;
 
   constructor(etat: EtatJeu, private hotes: HotesJeu) {
     this.etat = etat;
@@ -89,6 +90,27 @@ export class EcranJeu {
     this.hotes.sauver(this.etat);
   }
 
+  /**
+   * Appli passée derrière (bouton accueil, appel) : l'horloge du récit s'arrête et la partie est
+   * sauvegardée ; au retour, le temps passé ailleurs ne compte pas. La WebView Android ne
+   * signale pas toujours ce passage par `visibilitychange`.
+   */
+  veille(active: boolean): void {
+    this.enVeille = active;
+    this.dernierTic = performance.now();
+    if (active) this.hotes.sauver(this.etat);
+  }
+
+  /** Un panneau (pause, énigme, document, indice) est ouvert par-dessus la scène. */
+  get modaleOuverte(): boolean {
+    return this.modale !== null;
+  }
+
+  /** La partie est gagnée et l'écran de fin va s'afficher. */
+  get termine(): boolean {
+    return this.finEnCours;
+  }
+
   get etatCourant(): EtatJeu {
     return this.etat;
   }
@@ -97,7 +119,7 @@ export class EcranJeu {
     const maintenant = performance.now();
     const ecart = maintenant - this.dernierTic;
     this.dernierTic = maintenant;
-    if (document.hidden || this.etat.fini) return;
+    if (document.hidden || this.enVeille || this.etat.fini) return;
     this.etat = appliquer(this.etat, { type: 'temps', ms: ecart }).etat;
     this.majBarre();
     if (Math.floor(this.etat.stats.tempsJeu / 1000) % 5 === 0) this.hotes.sauver(this.etat);

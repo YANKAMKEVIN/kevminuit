@@ -1,0 +1,15 @@
+{
+  "appId": "dev.kevin.kevminuit",
+  "appName": "KEVMINUIT",
+  "webDir": "dist",
+  "backgroundColor": "#0b1028",
+  "loggingBehavior": "debug",
+  "android": {
+    "backgroundColor": "#0b1028",
+    "allowMixedContent": false,
+    "captureInput": false
+  },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "disable", "hidden": true }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "$comment": "Kit mobile : source de l'icône = l'affiche du titre (l'observatoire et la comète), capturée sans texte dans mobile/source-icone.png. appId et nom : capacitor.config.json.",
+  "icon": {
+    "background": "mobile/source-icone.png",
+    "backgroundCrop": { "left": 160, "top": 590, "width": 720, "height": 720 },
+    "color": "#0b1028"
+  }
+}
