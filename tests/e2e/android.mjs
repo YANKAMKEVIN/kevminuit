@@ -70,7 +70,15 @@ try {
   // Le tiroir à code (10 h 40 à la pendule) : molettes tournées au doigt.
   await tapOn(page, '[data-zone=tiroir]');
   await until(page, 'le cadenas du tiroir s’ouvre au toucher', () => !!document.querySelector('[data-test=plus-0]'));
-  for (const [i, n] of [[0, 1], [2, 4]]) for (let k = 0; k < n; k++) await tapOn(page, `[data-test=plus-${i}]`);
+  // On tourne chaque molette au doigt en lisant le chiffre affiché, comme un joueur : un toucher
+  // perdu par l'émulateur lent est simplement rejoué.
+  for (const [i, c] of [...'1040'].entries())
+    for (let k = 0; k < 12 && (await page.evaluate((n) => document.querySelector(`[data-test=chiffre-${n}]`)?.textContent, i)) !== c; k++) {
+      await tapOn(page, `[data-test=plus-${i}]`);
+      await sleep(250);
+    }
+  const lu = await page.evaluate(() => [0, 1, 2, 3].map((n) => document.querySelector(`[data-test=chiffre-${n}]`)?.textContent).join(''));
+  check(lu === '1040', `molettes tournées au doigt jusqu'à 1040 (affiché : ${lu})`);
   await tapOn(page, '[data-test=valider]');
   await until(page, 'tiroir ouvert', () => (window.__kevminuit.etat()?.inventaire.length ?? 0) >= 3, 8000);
   const inv = (await etat(page)).inventaire;
