@@ -1,4 +1,5 @@
 import { indiceCourant, progression } from '../core/indices';
+import { guideActif, MAIN_GUIDE, OUVERTURE, ZONE_GUIDE } from './guide';
 import { DEF_SALLES, DEF_ZONES, sallesAccessibles, zonesDeLaSalle, zoneVisible } from '../core/monde';
 import { appliquer } from '../core/moteur';
 import { CATALOGUE } from '../core/objets';
@@ -59,9 +60,12 @@ export class EcranJeu {
   private finEnCours = false;
   private minuteurNarration = 0;
   private enVeille = false;
+  /** Partie neuve : la main montre la lettre jusqu'au premier toucher. */
+  private guide = false;
 
   constructor(etat: EtatJeu, private hotes: HotesJeu) {
     this.etat = etat;
+    this.guide = guideActif(etat);
     const loupeZones = h('button.icone-bouton', { 'aria-label': 'Montrer les zones', title: 'Montrer les zones', 'data-test': 'montrer-zones', on: { click: () => this.flashZones() } }, '✦');
     const indice = h('button.icone-bouton.indice', { 'aria-label': 'Indice', title: 'Indice', 'data-test': 'indice', on: { click: () => this.demanderIndice() } }, '?');
     const menu = h('button.icone-bouton', { 'aria-label': 'Menu', 'data-test': 'menu', on: { click: () => hotes.menu() } }, '☰');
@@ -74,6 +78,7 @@ export class EcranJeu {
       h('footer.pied', {}, this.detail, this.inventaire),
     );
     this.rendre(true);
+    if (this.guide) this.dire([{ texte: OUVERTURE, ton: 'neutre' }], true);
     this.minuteur = window.setInterval(() => this.tic(), 1000);
     document.addEventListener('visibilitychange', this.surVisibilite);
   }
@@ -183,14 +188,15 @@ export class EcranJeu {
     else if (ouvrirVue) this.ouvrirVue(ouvrirVue);
   }
 
-  private dire(messages: { texte: string; ton: string }[]): void {
+  private dire(messages: { texte: string; ton: string }[], tenir = false): void {
     vider(this.narration);
     const dernier = messages.at(-1)!;
-    this.narration.className = `narration visible ton-${dernier.ton}`;
+    this.narration.className = `narration visible ton-${dernier.ton}${tenir ? ' ouverture' : ''}`;
     for (const m of messages) this.narration.append(h('p', {}, m.texte));
     this.narration.dataset.test = 'narration';
     // Le texte s'efface seul (temps de lecture proportionnel), et laisse passer les touchers vers la scène.
     window.clearTimeout(this.minuteurNarration);
+    if (tenir) return;
     const mots = messages.reduce((n, m) => n + m.texte.split(' ').length, 0);
     this.minuteurNarration = window.setTimeout(() => this.narration.classList.remove('visible'), 2500 + mots * 260);
   }
@@ -221,7 +227,12 @@ export class EcranJeu {
         on: { click: () => this.toucherZone(z) },
       });
       this.calqueZones.append(b);
+      if (this.guide && z === ZONE_GUIDE) {
+        b.classList.add('guide');
+        this.calqueZones.append(h('div.main-guide', { html: MAIN_GUIDE, style: `left:${((r.x + r.l / 2) / LARGEUR_SCENE) * 100}%;top:${((r.y + r.h / 2) / HAUTEUR_SCENE) * 100}%` }));
+      }
     }
+    this.calqueZones.classList.toggle('guidee', this.guide);
     // En-tête.
     this.titreSalle.innerHTML = `<strong>${DEF_SALLES[e.salle].nom}</strong><small>${DEF_SALLES[e.salle].sousTitre}</small>`;
     vider(this.onglets);
@@ -271,6 +282,11 @@ export class EcranJeu {
 
   private toucherZone(z: ZoneId): void {
     this.hotes.audio.reveiller();
+    if (this.guide) {
+      this.guide = false;
+      this.narration.classList.remove('visible');
+      this.rendre();
+    }
     const objet = this.selection ?? undefined;
     this.agir(objet ? { type: 'interagir', zone: z, objet } : { type: 'interagir', zone: z });
   }

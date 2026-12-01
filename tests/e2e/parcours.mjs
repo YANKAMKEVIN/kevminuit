@@ -91,10 +91,66 @@ await page.goto(URL_JEU);
 await page.waitForSelector('[data-test=nouvelle]');
 await capture('01_titre');
 verifier((await page.locator('[data-test=continuer]').count()) === 0, 'titre : pas de « Continuer » sans partie');
-await page.locator('[data-test=nouvelle]').click();
+
+// ─── Grille « top 10 mobile » : accueil, premier geste, cibles, contrastes ───
+console.log('Grille top 10 mobile');
+const HAUTEUR = page.viewportSize().height;
+const NUIT = [5, 7, 15];
+const lum = (c) => {
+  const f = (v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+};
+/** Contraste WCAG d'un texte (couleur et opacité calculées) posé sur un fond opaque. */
+async function contraste(selecteur, fond) {
+  const { couleur, opacite } = await page.locator(selecteur).first().evaluate((el) => ({ couleur: getComputedStyle(el).color, opacite: Number(getComputedStyle(el).opacity) }));
+  const [r, g, b, a = 1] = couleur.match(/[\d.]+/g).map(Number);
+  const c = [r, g, b].map((v, k) => v * a * opacite + fond[k] * (1 - a * opacite));
+  const [haut, bas] = [lum(c), lum(fond)].sort((x, y) => y - x);
+  return (haut + 0.05) / (bas + 0.05);
+}
+const jouer = await page.locator('[data-test=nouvelle]').boundingBox();
+const centreJouer = (jouer.y + jouer.height / 2) / HAUTEUR;
+verifier(jouer.width >= 240 && jouer.height >= 52, `accueil : bouton principal de ${Math.round(jouer.width)} × ${Math.round(jouer.height)} px (au moins 240 × 52)`);
+verifier(centreJouer >= 0.72 && centreJouer <= 0.79, `accueil : bouton principal à ${(centreJouer * 100).toFixed(1)} % de la hauteur (entre 72 et 79 %)`);
+verifier((await page.locator('.ecran-titre .bouton.principal').count()) === 1, 'accueil : un seul bouton principal');
+verifier((await page.locator('.ecran-titre button').evaluateAll((els) => els.filter((el) => el.getBoundingClientRect().width < 44 || el.getBoundingClientRect().height < 44).length)) === 0, 'accueil : toutes les commandes font au moins 44 px');
+for (const sel of ['.surtitre', '.soustitre', '.mention', '[data-test=reglages]']) {
+  const c = await contraste(sel, NUIT);
+  verifier(c >= 4.5, `accueil : « ${sel} » lisible (contraste ${c.toFixed(1)}:1)`);
+}
+const depart = Date.now();
+await page.locator('[data-test=nouvelle]').tap();
 await page.waitForSelector('[data-zone=lettre]');
 verifier((await salle()) === 'cabinet', 'la partie commence dans le cabinet');
+const pret = Date.now() - depart;
+verifier((await page.evaluate(() => window.__kevminuit.ecran())) === 'jeu' && pret < 10_000, `un seul écran avant de jouer, premier geste possible en ${(pret / 1000).toFixed(1)} s (moins de 10 s)`);
+verifier(/23 h.*minuit/.test(await texteNarration()), 'le récit tient en une ligne dans la scène, sans carton à passer');
+const lettre = await page.locator('[data-zone=lettre]').boundingBox();
+const main = await page.locator('.main-guide').boundingBox();
+verifier(!!main && Math.hypot(main.x + main.width / 2 - (lettre.x + lettre.width / 2), main.y + main.height / 2 - (lettre.y + lettre.height / 2)) < 50, 'une main fantôme désigne la lettre, le reste de la scène est assombri');
+verifier((await page.locator('.zones.guidee .zone.guide').count()) === 1, 'une seule zone reste éclairée');
+// Cibles : chaque zone se touche sur 44 px au moins, même la bougie (32 px de large à l'écran).
+const cibles = await page.evaluate(() =>
+  [...document.querySelectorAll('[data-zone]')].map((el) => {
+    const r = el.getBoundingClientRect();
+    const [cx, cy] = [r.left + r.width / 2, r.top + r.height / 2];
+    const dx = Math.max(r.width, 44) / 2 - 2;
+    const dy = Math.max(r.height, 44) / 2 - 2;
+    const touche = (x, y) => document.elementFromPoint(x, y)?.closest('[data-zone]');
+    const coins = [[cx - dx, cy], [cx + dx, cy], [cx, cy - dy], [cx, cy + dy]].filter(([x, y]) => touche(x, y) === el).length;
+    return { zone: el.dataset.zone, l: Math.round(r.width), h: Math.round(r.height), coins, centre: touche(cx, cy) === el };
+  }),
+);
+const petites = cibles.filter((c) => c.l < 44 || c.h < 44);
+verifier(cibles.every((c) => c.centre), 'chaque zone répond en son centre');
+verifier(petites.length > 0 && petites.every((c) => c.coins >= 3), `les ${petites.length} petites zones (${petites.map((c) => `${c.zone} ${c.l} × ${c.h}`).join(', ')}) se touchent sur 44 px au moins`);
+verifier((await page.locator('.barre button').evaluateAll((els) => els.filter((el) => el.getBoundingClientRect().width < 44 || el.getBoundingClientRect().height < 44).length)) === 0, 'barre du haut : menu, zones et indice font au moins 44 px');
 await capture('02_cabinet');
+// Le premier geste : toucher la lettre là où la main la montre.
+await page.touchscreen.tap(lettre.x + lettre.width / 2, lettre.y + lettre.height / 2);
+await page.waitForSelector('[data-test=modale]');
+verifier((await page.locator('.main-guide').count()) === 0 && (await page.locator('.zones.guidee').count()) === 0, 'au premier toucher, la lettre s’ouvre et la main disparaît');
+verifier((await etat()).stats.actions === 1, 'aucun toucher sans effet : le premier geste compte');
 
 // ─── Le Cabinet ───
 console.log('Le Cabinet');
@@ -250,6 +306,15 @@ await page.waitForSelector('[data-test=fin]', { timeout: 15000 });
 await pause(1500);
 await capture('24_fin');
 verifier(await page.locator('[data-test=fin]').isVisible(), 'écran de fin affiché');
+const file = await page.locator('.contenu-fin.file > :not(.boutons-titre)').evaluateAll((els) => els.map((el) => ({ cls: el.className, d: Number(getComputedStyle(el).getPropertyValue('--rang') || 0) })));
+verifier(file.at(-1).cls === 'suite' && file.every((f, k) => f.d === k), `bilan en file : ${file.length} lignes, une toutes les 300 ms, la prochaine marche en dernier`);
+verifier((await page.locator('.exploit').innerText()).length > 10 && (await page.locator('.suite').innerText()).length > 10, 'le bilan nomme la réussite et annonce la suite');
+for (const sel of ['.contenu-fin .surtitre', '.contenu-fin h1', '.recit', '.rang', '.exploit', '.bilan dt', '.suite']) {
+  const c = await contraste(sel, NUIT);
+  verifier(c >= 4.5, `fin : « ${sel} » lisible (contraste ${c.toFixed(1)}:1)`);
+}
+const rejouer = await page.locator('[data-test=rejouer]').boundingBox();
+verifier(rejouer.width >= 240 && rejouer.height >= 52, `fin : « Rejouer » fait ${Math.round(rejouer.width)} × ${Math.round(rejouer.height)} px`);
 verifier((await page.locator('.etoiles .pleine').count()) >= 1, 'le bilan affiche des étoiles');
 
 // ─── Sauvegarde corrompue ───

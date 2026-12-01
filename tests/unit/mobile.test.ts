@@ -17,7 +17,6 @@ describe('appli Android', () => {
     expect(actionRetour(c)).toBe('menu');
     expect(actionRetour({ ...c, modale: true })).toBe('fermer');
     expect(actionRetour({ ...c, termine: true })).toBe('rien');
-    expect(actionRetour({ ...c, ecran: 'intro' })).toBe('titre');
     expect(actionRetour({ ...c, ecran: 'fin' })).toBe('titre');
     expect(actionRetour({ ...c, ecran: 'titre' })).toBe('quitter');
     expect(actionRetour({ ...c, ecran: 'titre', modale: true })).toBe('fermer'); // réglages ouverts depuis le titre

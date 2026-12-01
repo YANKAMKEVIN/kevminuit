@@ -11,13 +11,14 @@ export function ecranFin(b: Bilan, o: { rejouer: () => void; titre: () => void }
     {},
     h('div.fond-affiche', { html: afficheTitre(b.comete) }),
     h(
-      'div.contenu-fin',
+      'div.contenu-fin.file',
       { 'data-test': 'fin' },
       h('p.surtitre', {}, b.comete ? 'La comète de minuit' : 'Après minuit'),
       h('h1', {}, 'La coupole est ouverte'),
       h('p.recit', {}, recit),
       h('div.etoiles', { 'aria-label': `${b.etoiles} étoiles sur 3` }, ...[1, 2, 3].map((k) => h('span' + (k <= b.etoiles ? '.pleine' : ''), {}, '★'))),
       h('p.rang', {}, b.titre),
+      h('p.exploit', {}, b.exploit),
       h(
         'dl.bilan',
         {},
@@ -28,8 +29,8 @@ export function ecranFin(b: Bilan, o: { rejouer: () => void; titre: () => void }
         h('dt', {}, 'Essais manqués'),
         h('dd', {}, String(b.essaisRates)),
       ),
+      h('p.suite', {}, b.suite),
       h('div.boutons-titre', {}, h('button.bouton.principal', { 'data-test': 'rejouer', on: { click: o.rejouer } }, 'Rejouer'), h('button.bouton', { on: { click: o.titre } }, 'Écran titre')),
-      h('p.petit', {}, b.etoiles < 3 ? 'Trois étoiles : finir avant 23 h 40, avec deux indices au plus.' : 'Parfait. Célestine vous lègue son observatoire.'),
     ),
   );
 }

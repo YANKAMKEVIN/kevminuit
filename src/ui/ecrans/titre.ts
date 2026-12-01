@@ -22,20 +22,26 @@ export function ecranTitre(o: OptionsTitre): HTMLElement {
     f();
   };
   const p = o.partieEnCours;
-  const boutons = h('div.boutons-titre');
-  if (p) {
-    boutons.append(
-      h(
-        'button.bouton.principal',
+  // Un seul gros bouton, sous le pouce ; les autres en rangée dessous.
+  const nouvelle = reveil(() => (p && !confirmerNouvelle() ? undefined : o.nouvelle()));
+  const principal = p
+    ? h(
+        'button.bouton.principal.grand',
         { 'data-test': 'continuer', on: { click: reveil(o.continuer) } },
         h('span', {}, 'Continuer'),
         h('small', {}, `${DEF_SALLES[p.salle].nom} · ${heureRecit(p.stats.tempsJeu).texte} · ${Math.round(progression(p) * 100)} %`),
-      ),
-    );
-  }
-  boutons.append(
-    h('button.bouton' + (p ? '' : '.principal'), { 'data-test': 'nouvelle', on: { click: reveil(() => (p && !confirmerNouvelle() ? undefined : o.nouvelle())) } }, 'Nouvelle partie'),
-    h('button.bouton.discret', { 'data-test': 'reglages', on: { click: o.reglages } }, 'Réglages'),
+      )
+    : h('button.bouton.principal.grand', { 'data-test': 'nouvelle', on: { click: nouvelle } }, 'Jouer');
+  const boutons = h(
+    'div.boutons-titre',
+    {},
+    principal,
+    h(
+      'div.rangee',
+      {},
+      p ? h('button.bouton.second', { 'data-test': 'nouvelle', on: { click: nouvelle } }, 'Nouvelle partie') : null,
+      h('button.bouton.second', { 'data-test': 'reglages', on: { click: o.reglages } }, 'Réglages'),
+    ),
   );
   const r = o.records;
   const palmares = r.parties
@@ -57,8 +63,8 @@ export function ecranTitre(o: OptionsTitre): HTMLElement {
       h('p.surtitre', {}, 'Un escape game au clair de lune'),
       h('h1.logo', {}, h('span.kev', {}, 'KEV'), 'MINUIT'),
       h('p.soustitre', {}, 'Minuit à l’Observatoire'),
-      boutons,
       palmares,
+      boutons,
     ),
     h('p.mention', {}, 'Quatre salles, quinze énigmes, une comète. Sauvegarde automatique.'),
   );

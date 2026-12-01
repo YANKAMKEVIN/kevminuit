@@ -41,22 +41,11 @@ try {
   if (await until(page, 'retour dans les réglages : panneau fermé', () => !document.querySelector('.modale') && window.__kevminuit.ecran() === 'titre', 8000)) check(true, 'retour dans les réglages : panneau fermé, titre toujours là');
   else await diag('retour dans les réglages');
 
-  // Introduction en cartons au doigt ; le bouton retour ramène au titre.
+  // « Jouer » ouvre tout de suite le cabinet : pas d'introduction à passer, une main montre la lettre.
   await tapOn(page, '[data-test=nouvelle]');
-  await until(page, 'introduction au toucher de « Nouvelle partie »', () => window.__kevminuit.ecran() === 'intro');
-  const carton = await page.evaluate(() => document.querySelector('.carton-texte').textContent);
-  await tapOn(page, '.carton');
-  check(await page.waitForFunction((t) => document.querySelector('.carton-texte')?.textContent !== t, carton, { timeout: 8000 }).then(() => true, () => false), 'toucher l’écran fait avancer l’introduction');
-  await shot('2-intro');
-  await back();
-  if (await until(page, "retour pendant l'introduction : écran titre", () => window.__kevminuit.ecran() === 'titre', 8000)) check(true, "retour pendant l'introduction : écran titre");
-  else await diag("retour pendant l'introduction");
-
-  // Nouvelle partie, introduction passée au doigt.
-  await tapOn(page, '[data-test=nouvelle]');
-  await until(page, 'introduction', () => window.__kevminuit.ecran() === 'intro');
-  await tapOn(page, '[data-test=passer-intro]');
   if (!(await until(page, 'la partie commence', () => window.__kevminuit.ecran() === 'jeu' && !!document.querySelector('[data-zone=lettre]'), 15000))) throw new Error('la partie n’a pas commencé');
+  const guide = await page.evaluate(() => ({ main: !!document.querySelector('.main-guide'), recit: document.querySelector('.narration.visible')?.textContent ?? '' }));
+  check(guide.main && /minuit/.test(guide.recit), `premier lancement : cabinet ouvert directement, main sur la lettre et récit en une ligne (${JSON.stringify(guide.main)})`);
   await sleep(800);
   await shot('3-cabinet');
 
