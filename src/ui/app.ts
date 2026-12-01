@@ -16,7 +16,6 @@ import { defsCommuns } from './art/commun';
 import { Audio } from './audio';
 import { h, vider } from './dom';
 import { ecranFin } from './ecrans/fin';
-import { ecranIntro } from './ecrans/intro';
 import { panneauReglages } from './ecrans/reglages';
 import { ecranTitre } from './ecrans/titre';
 import { EcranJeu } from './jeu';
@@ -32,7 +31,7 @@ function stockageNavigateur(): Stockage {
   }
 }
 
-export type Ecran = 'titre' | 'intro' | 'jeu' | 'fin';
+export type Ecran = 'titre' | 'jeu' | 'fin';
 
 /** Chef d'orchestre : sauvegarde, réglages, audio et enchaînement des écrans. */
 export class App {
@@ -103,15 +102,12 @@ export class App {
     );
   }
 
+  /** Deux écrans au plus avant de jouer : le titre, puis le cabinet (le récit s'y raconte). */
   nouvellePartie(): void {
-    const demarrer = () => {
-      this.sauvegarde.partie = etatInitial();
-      this.sauvegarde.introVue = true;
-      this.sauver();
-      this.lancer(this.sauvegarde.partie);
-    };
-    if (this.modeRobot) return demarrer();
-    this.afficher(ecranIntro(demarrer, this.audio), 'intro');
+    this.sauvegarde.partie = etatInitial();
+    this.sauvegarde.introVue = true;
+    this.sauver();
+    this.lancer(this.sauvegarde.partie);
   }
 
   lancer(partie: EtatJeu): void {

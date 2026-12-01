@@ -6,6 +6,9 @@ Escape game point-and-click pour mobile et ordinateur. Mont-Ardent, 13 avril 191
 - **15 énigmes** : cadrans à molettes, objets à combiner, train d'engrenages, banc de miroirs à rayon de lune, cadrans de constellations, planétaire à anneaux liés.
 - **Horloge du récit** : une minute réelle = une minute dans l'observatoire. Avant minuit, la meilleure fin.
 - **Indices progressifs** (jusqu'à la solution), bilan en étoiles et rangs.
+- **On joue tout de suite** : « Jouer » ouvre le cabinet sans introduction à passer. Le récit tient en une ligne dans la scène, une main montre la lettre et le reste s'assombrit jusqu'au premier toucher.
+- **Cibles de 44 px au moins**, même pour la bougie ou la lettre ; bouton principal de l'accueil sous le pouce (75 % de la hauteur).
+- **Bilan en file** : étoiles, rang, phrase qui nomme la réussite, et la prochaine marche en dernier.
 - Sauvegarde automatique, hors ligne (PWA), sons et ambiance synthétisés.
 
 ## Architecture
@@ -21,7 +24,8 @@ src/core/            moteur pur, sans DOM (testable)
   score.ts soluce.ts horloge, bilan, solution complète de référence
 src/ui/              interface : scènes SVG, gros plans, énigmes interactives, audio, écrans
 tests/unit/          Vitest : moteur, énigmes, sauvegarde, indices, exploration exhaustive
-tests/e2e/           robot Playwright qui joue toute la partie au doigt (format téléphone)
+tests/e2e/           robot Playwright qui joue toute la partie au doigt (format téléphone) et mesure la grille
+                     « top 10 mobile » : premier geste, bouton principal, cibles de 44 px, contrastes, bilan en file
 ```
 
 Le test `aucun cul-de-sac` explore **tous les états atteignables** du jeu et prouve que la fin reste toujours accessible, quel que soit l'ordre des actions.
@@ -42,7 +46,7 @@ La CI (GitHub Actions) bloque toute régression et publie `dist/` sur GitHub Pag
 L'APK se télécharge depuis le téléphone : <https://github.com/yankamkevin/kevminuit/releases/latest/download/kevminuit.apk> (l'ouvrir, puis autoriser l'installation).
 
 - Plein écran, écran toujours allumé, icône et écran de démarrage tirés de l'affiche du titre.
-- Bouton retour : il ferme d'abord le panneau ouvert, ouvre la pause en partie, ramène au titre depuis l'introduction et la fin, et quitte l'appli depuis le titre.
+- Bouton retour : il ferme d'abord le panneau ouvert, ouvre la pause en partie, ramène au titre depuis la fin, et quitte l'appli depuis le titre.
 - L'horloge du récit s'arrête quand l'appli passe derrière, et la partie est sauvegardée.
 - Tout est embarqué (polices comprises) : l'appli marche hors ligne.
 

@@ -13,8 +13,8 @@ export interface ContexteRetour {
 
 /**
  * Bouton retour, du plus proche au plus lointain : un panneau ouvert se ferme ; en partie, il
- * ouvre le menu de pause (jamais de sortie en pleine énigme) ; l'introduction et l'écran de fin
- * ramènent au titre ; au titre, on quitte l'appli.
+ * ouvre le menu de pause (jamais de sortie en pleine énigme) ; l'écran de fin
+ * ramène au titre ; au titre, on quitte l'appli.
  */
 export function actionRetour(c: ContexteRetour): ActionRetour {
   if (c.modale) return 'fermer';
@@ -23,7 +23,6 @@ export function actionRetour(c: ContexteRetour): ActionRetour {
       return c.termine ? 'rien' : 'menu';
     case 'titre':
       return 'quitter';
-    case 'intro':
     case 'fin':
       return 'titre';
   }
