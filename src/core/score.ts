@@ -64,8 +64,8 @@ export function exploit(e: EtatJeu): string {
 
 /** La prochaine marche, selon le rang obtenu. */
 export function suite(etoiles: 1 | 2 | 3, comete: boolean): string {
-  if (etoiles === 3) return 'Trois étoiles : Célestine vous lègue son observatoire.';
-  if (!comete) return 'À rejouer : ouvrez la coupole avant minuit pour voir passer la comète.';
+  if (etoiles === 3) return 'Trois étoiles : Célestine te lègue son observatoire.';
+  if (!comete) return 'À rejouer : ouvre la coupole avant minuit pour voir passer la comète.';
   return etoiles === 2 ? 'Prochain rang, Maître horloger : finir avant 23 h 40, avec deux indices au plus.' : 'Prochain rang, Compagnon des étoiles : six indices au plus.';
 }
 

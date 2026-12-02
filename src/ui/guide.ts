@@ -5,7 +5,7 @@
 import type { EtatJeu, ZoneId } from '../core/types';
 
 /** Ce que l'ancienne introduction disait en quatre cartons, en une ligne au-dessus des poches. */
-export const OUVERTURE = '13 avril 1910, 23 h. La porte s’est refermée derrière vous, une serrure a claqué. Ouvrez la coupole avant minuit : la comète n’attendra pas.';
+export const OUVERTURE = '13 avril 1910, 23 h. La porte s’est refermée derrière toi, une serrure a claqué. Ouvre la coupole avant minuit : la comète n’attendra pas.';
 
 /** La zone que la main désigne : la lettre de Célestine, premier pas de l'aventure. */
 export const ZONE_GUIDE: ZoneId = 'lettre';

@@ -35,7 +35,7 @@ export interface Recette {
 
 /** Combinaisons d'objets dans l'inventaire (l'ordre des deux objets est indifférent). */
 export const RECETTES: readonly Recette[] = [
-  { a: 'allumettes', b: 'bougie', donne: 'bougie_allumee', message: 'Vous craquez une allumette : la bougie s’allume.' },
+  { a: 'allumettes', b: 'bougie', donne: 'bougie_allumee', message: 'Tu craques une allumette : la bougie s’allume.' },
 ];
 
 export function trouverRecette(a: ObjetId, b: ObjetId): Recette | undefined {

@@ -257,7 +257,7 @@ export class EcranJeu {
   private rendreInventaire(): void {
     vider(this.inventaire);
     const inv = this.etat.inventaire;
-    if (!inv.length) this.inventaire.append(h('p.vide', {}, 'Vos poches sont vides. Touchez ce qui vous entoure.'));
+    if (!inv.length) this.inventaire.append(h('p.vide', {}, 'Tes poches sont vides. Touche ce qui t’entoure.'));
     for (const o of inv) {
       const b = h('button.objet' + (this.selection === o ? '.choisi' : ''), {
         'data-objet': o,
@@ -273,7 +273,7 @@ export class EcranJeu {
       const o = this.selection;
       this.detail.append(
         h('span.nom', {}, CATALOGUE[o].nom),
-        h('span.aide', {}, 'Touchez un endroit pour l’utiliser, ou un autre objet pour les combiner.'),
+        h('span.aide', {}, 'Touche un endroit pour l’utiliser, ou un autre objet pour les combiner.'),
         h('button.mini', { 'data-test': 'examiner', on: { click: () => this.examiner(o) } }, 'Examiner'),
       );
       this.detail.classList.add('visible');
@@ -337,7 +337,7 @@ export class EcranJeu {
     const corps = h(
       'div.indice-boite',
       {},
-      h('p', {}, 'Un indice ajoute du temps à votre bilan et peut coûter une étoile. Les indices deviennent de plus en plus précis.'),
+      h('p', {}, 'Un indice ajoute du temps à ton bilan et peut coûter une étoile. Les indices deviennent de plus en plus précis.'),
       h(
         'button.bouton.principal',
         {
