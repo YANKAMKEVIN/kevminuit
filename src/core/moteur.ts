@@ -114,7 +114,7 @@ const REGLES: Readonly<Record<ZoneId, Regle>> = {
       c.perdre('cle_remontage');
       c.poser('pendule_ouverte');
       c.son('tic');
-      c.dire('Vous remontez la pendule. Tic… tac… Le balancier repart, et la porte vitrée du coffre s’entrouvre : un petit rouage était caché au fond.', 'succes');
+      c.dire('Tu remontes la pendule. Tic… tac… Le balancier repart, et la porte vitrée du coffre s’entrouvre : un petit rouage était caché au fond.', 'succes');
       c.gagner('petit_rouage');
       return;
     }
@@ -128,7 +128,7 @@ const REGLES: Readonly<Record<ZoneId, Regle>> = {
     c.poser('bougie_prise');
     c.son('ramasser');
     c.gagner('bougie');
-    c.dire('Vous prenez la bougie posée sur le manteau de la cheminée.');
+    c.dire('Tu prends la bougie posée sur le manteau de la cheminée.');
   },
   cheminee: (c, o) => {
     if (o === 'bougie_allumee') {
@@ -199,7 +199,7 @@ const REGLES: Readonly<Record<ZoneId, Regle>> = {
     c.poser('tournevis_pris');
     c.son('ramasser');
     c.gagner('tournevis');
-    c.dire('Parmi les copeaux de laiton, un tournevis d’horloger. Vous le prenez.');
+    c.dire('Parmi les copeaux de laiton, un tournevis d’horloger. Tu le prends.');
   },
   etagere: (c, o) => {
     if (o) return refus(c, o);
@@ -217,7 +217,7 @@ const REGLES: Readonly<Record<ZoneId, Regle>> = {
       c.perdre('burette');
       c.poser('etau_desserre');
       c.son('mecanisme');
-      c.dire('Quelques gouttes d’huile, et la vis grippée de l’étau cède enfin. Vous récupérez le rouage qui y était serré.', 'succes');
+      c.dire('Quelques gouttes d’huile, et la vis grippée de l’étau cède enfin. Tu récupères le rouage qui y était serré.', 'succes');
       c.gagner('rouage_moyen');
       return;
     }
@@ -234,7 +234,7 @@ const REGLES: Readonly<Record<ZoneId, Regle>> = {
     if (!c.possede('petit_rouage') || !c.possede('rouage_moyen')) {
       const manque = [!c.possede('petit_rouage') && 'un petit rouage', !c.possede('rouage_moyen') && 'un rouage moyen'].filter(Boolean).join(' et ');
       return c.dire(
-        `Un panneau relie un ressort-moteur au hibou par trois axes vides. Seul un grand rouage est posé à côté. Il vous manque ${manque}.`,
+        `Un panneau relie un ressort-moteur au hibou par trois axes vides. Seul un grand rouage est posé à côté. Il te manque ${manque}.`,
       );
     }
     c.enigme('engrenages');
@@ -242,7 +242,7 @@ const REGLES: Readonly<Record<ZoneId, Regle>> = {
   hibou: (c, o) => {
     if (c.a('hibou_ouvert')) {
       if (o) return refus(c, o);
-      return c.dire('Le hibou tourne la tête vers vous et cligne de ses yeux d’ambre. « Hou-hou ! »');
+      return c.dire('Le hibou tourne la tête vers toi et cligne de ses yeux d’ambre. « Hou-hou ! »');
     }
     if (o) return refus(c, o);
     c.dire('Un magnifique hibou automate en cuivre, figé. Ses rouages internes semblent reliés au panneau mural.');
@@ -274,14 +274,14 @@ const REGLES: Readonly<Record<ZoneId, Regle>> = {
     c.poser('arrosoir_pris');
     c.son('ramasser');
     c.gagner('arrosoir');
-    c.dire('Un arrosoir de cuivre, vide, oublié près de la porte. Vous le prenez.');
+    c.dire('Un arrosoir de cuivre, vide, oublié près de la porte. Tu le prends.');
   },
   fontaine: (c, o) => {
     if (o === 'arrosoir') {
       c.perdre('arrosoir');
       c.son('eau');
       c.gagner('arrosoir_plein');
-      c.dire('Vous plongez l’arrosoir dans la vasque. Il se remplit d’une eau fraîche.', 'succes');
+      c.dire('Tu plonges l’arrosoir dans la vasque. Il se remplit d’une eau fraîche.', 'succes');
       return;
     }
     if (o) return refus(c, o);
@@ -316,7 +316,7 @@ const REGLES: Readonly<Record<ZoneId, Regle>> = {
     c.poser('etoile_prise');
     c.son('ramasser');
     c.gagner('etoile_cuivre');
-    c.dire('Au cœur de la fleur ouverte repose une étoile de cuivre. Vous la cueillez délicatement.', 'succes');
+    c.dire('Au cœur de la fleur ouverte repose une étoile de cuivre. Tu la cueilles délicatement.', 'succes');
   },
   trappe: (c, o) => {
     if (c.a('trappe_ouverte')) {
@@ -397,7 +397,7 @@ function resoudre(c: Ctx, r: ReponseEnigme): void {
       return;
     case 'engrenages': {
       if (c.a('engrenages_poses')) return;
-      if (!c.possede('petit_rouage') || !c.possede('rouage_moyen')) return echec('Il vous manque des rouages.');
+      if (!c.possede('petit_rouage') || !c.possede('rouage_moyen')) return echec('Il te manque des rouages.');
       if (!diagnostiquer(r.axes).resolu) return echec('Les rouages ne s’entraînent pas tous. Le hibou reste figé.');
       c.perdre('petit_rouage');
       c.perdre('rouage_moyen');
@@ -452,7 +452,7 @@ export function appliquer(etat: EtatJeu, action: Action): Resultat {
         break;
       }
       if (action.objet && !c.possede(action.objet)) {
-        c.dire('Vous n’avez pas cet objet.', 'echec');
+        c.dire('Tu n’as pas cet objet.', 'echec');
         break;
       }
       c.son('clic');

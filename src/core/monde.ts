@@ -11,12 +11,12 @@ export const DEF_SALLES: Readonly<Record<SalleId, DefSalle>> = {
     nom: 'Le Cabinet',
     sousTitre: 'Bureau de Célestine Vauclair',
     arrivee:
-      'La porte du cabinet s’est refermée derrière vous. La lune éclaire le bureau de Célestine, et quelque part au-dessus, la coupole attend.',
+      'La porte du cabinet s’est refermée derrière toi. La lune éclaire le bureau de Célestine, et quelque part au-dessus, la coupole attend.',
   },
   atelier: {
     nom: "L'Atelier des rouages",
     sousTitre: 'Où naissent les automates',
-    arrivee: 'Une odeur d’huile et de laiton. Des dizaines de rouages vous regardent depuis les murs, et un hibou de cuivre dort sur son perchoir.',
+    arrivee: 'Une odeur d’huile et de laiton. Des dizaines de rouages te regardent depuis les murs, et un hibou de cuivre dort sur son perchoir.',
   },
   serre: {
     nom: 'La Serre de lune',

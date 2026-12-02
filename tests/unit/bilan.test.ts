@@ -18,7 +18,7 @@ describe('bilan de fin : exploit nommé et prochaine marche', () => {
     expect(exploit(partie(70, 5, 2))).toBe('Quinze énigmes résolues, avec 5 indices.');
   });
   it('la prochaine marche dépend du rang obtenu', () => {
-    expect(suite(3, true)).toMatch(/Célestine vous lègue/);
+    expect(suite(3, true)).toMatch(/Célestine te lègue/);
     expect(suite(2, true)).toMatch(/Maître horloger : finir avant 23 h 40/);
     expect(suite(1, true)).toMatch(/Compagnon des étoiles : six indices/);
     expect(suite(1, false)).toMatch(/avant minuit/);

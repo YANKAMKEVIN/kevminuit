@@ -123,7 +123,7 @@ function engrenages(r: Rappels): VueEnigme {
       : d.collision
         ? 'Deux rouages se chevauchent : le mécanisme est bloqué.'
         : axes.every((x) => x === null)
-          ? 'Touchez un axe pour y poser un rouage.'
+          ? 'Touche un axe pour y poser un rouage.'
           : `Liaisons qui entraînent : ${d.entraines} sur 4.`;
     reserve.innerHTML = TAILLES_ROUAGE.map((t) => `<span class="rouage-dispo ${axes.includes(t) ? 'pose' : ''}">${t}</span>`).join('');
     if (d.resolu && !resolu) {
@@ -150,7 +150,7 @@ function engrenages(r: Rappels): VueEnigme {
   dessiner();
   return {
     titre: "Le panneau d'engrenages",
-    consigne: 'Posez vos trois rouages (petit, moyen, grand) sur les axes pour relier le ressort au hibou. Touchez un axe pour changer de rouage.',
+    consigne: 'Pose tes trois rouages (petit, moyen, grand) sur les axes pour relier le ressort au hibou. Touche un axe pour changer de rouage.',
     el: h('div.enigme-engrenages', {}, zone, statut, h('div.reserve-titre', {}, 'Rouages : '), reserve),
   };
 }
@@ -204,7 +204,7 @@ function miroirs(r: Rappels): VueEnigme {
   dessiner();
   return {
     titre: 'Le banc de miroirs',
-    consigne: 'Touchez un miroir pour le basculer. Amenez le rayon de lune jusqu’à la fleur, sans toucher les pots.',
+    consigne: 'Touche un miroir pour le basculer. Amène le rayon de lune jusqu’à la fleur, sans toucher les pots.',
     el: h('div.enigme-miroirs', {}, zone),
   };
 }
@@ -252,7 +252,7 @@ function trappe(r: Rappels): VueEnigme {
   );
   return {
     titre: 'La trappe du plafond',
-    consigne: 'Quatre cadrans d’étoiles. Touchez-les pour faire défiler les constellations.',
+    consigne: 'Quatre cadrans d’étoiles. Touche-les pour faire défiler les constellations.',
     el: h('div.enigme-trappe', {}, boite, levier),
   };
 }

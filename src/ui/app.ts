@@ -49,7 +49,7 @@ export class App {
     const c = charger(this.stockage);
     this.sauvegarde = c.sauvegarde;
     this.origine = c.origine;
-    if (c.reparee) this.avertissement = c.origine === 'secours' ? 'Votre sauvegarde était abîmée : la copie de secours a été restaurée.' : 'Votre sauvegarde était illisible : une nouvelle partie commence.';
+    if (c.reparee) this.avertissement = c.origine === 'secours' ? 'Ta sauvegarde était abîmée : la copie de secours a été restaurée.' : 'Ta sauvegarde était illisible : une nouvelle partie commence.';
     if (c.origine === 'future') this.avertissement = 'Cette sauvegarde vient d’une version plus récente du jeu : elle ne sera pas modifiée.';
     // Dégradés partagés par toutes les icônes (inventaire, écrans) même hors des scènes.
     document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${defsCommuns()}</defs></svg>`);
