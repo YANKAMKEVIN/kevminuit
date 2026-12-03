@@ -15,6 +15,7 @@ import { dessinerSerre, ZONES_SERRE } from './scenes/serre';
 import { documentVue } from './vues/documents';
 import { creerEnigme } from './vues/enigmes';
 import type { Audio } from './audio';
+import { AMBIANCE, dureeCartel, dureeSceau, enigmesResolues, grains, nouvelleSalle, texteSceau, vibration } from './mise-en-scene';
 
 const SCENES: Readonly<Record<SalleId, { dessiner: (e: EtatJeu) => string; zones: Partial<Record<ZoneId, Rect>> }>> = {
   cabinet: { dessiner: dessinerCabinet, zones: ZONES_CABINET },
@@ -45,6 +46,10 @@ export class EcranJeu {
   private etat: EtatJeu;
   private selection: ObjetId | null = null;
   private scene = h('div.scene');
+  /** Ambiance vivante : rayon de lune qui respire et poussière dorée qui dérive (purement décoratif). */
+  private ambiance = h('div.ambiance', { 'aria-hidden': 'true' });
+  /** Compteurs pour les tests de bout en bout. */
+  readonly miseEnScene = { sceaux: 0, cartels: 0 };
   private calqueZones = h('div.zones');
   private narration = h('div.narration', { role: 'status', 'aria-live': 'polite' });
   private inventaire = h('div.inventaire', { role: 'toolbar', 'aria-label': 'Inventaire' });
@@ -74,11 +79,14 @@ export class EcranJeu {
       {},
       h('header.barre', {}, menu, h('div.centre-barre', {}, this.titreSalle, h('div.jauge', {}, this.jauge)), this.horloge, loupeZones, indice),
       this.onglets,
-      h('div.cadre-scene', {}, this.scene, this.calqueZones, this.narration),
+      h('div.cadre-scene', {}, this.scene, this.ambiance, this.calqueZones, this.narration),
       h('footer.pied', {}, this.detail, this.inventaire),
     );
     this.rendre(true);
-    if (this.guide) this.dire([{ texte: OUVERTURE, ton: 'neutre' }], true);
+    if (this.guide) {
+      this.dire([{ texte: OUVERTURE, ton: 'neutre' }], true);
+      this.cartel(etat.salle);
+    }
     this.minuteur = window.setInterval(() => this.tic(), 1000);
     document.addEventListener('visibilitychange', this.surVisibilite);
   }
@@ -132,11 +140,72 @@ export class EcranJeu {
 
   /** Envoie une action au moteur et joue ses conséquences. */
   agir(a: Action): Evenement[] {
+    const avant = this.etat;
     const r = appliquer(this.etat, a);
     this.etat = r.etat;
     this.jouerEvenements(r.evenements);
     this.hotes.sauver(this.etat);
+    // Grands moments : une énigme scellée, une salle qui s'ouvre pour la première fois.
+    if (!this.finEnCours) {
+      const resolues = enigmesResolues(this.etat);
+      if (resolues > enigmesResolues(avant)) this.sceau(resolues);
+      const salle = nouvelleSalle(avant.visitees, this.etat.visitees);
+      if (salle) this.cartel(salle);
+    }
     return r.evenements;
+  }
+
+  private vibrer(kind: Parameters<typeof vibration>[0]): void {
+    if (!this.hotes.reglages().vibrations) return;
+    try {
+      navigator.vibrate?.(vibration(kind));
+    } catch {
+      /* navigateur sans vibration */
+    }
+  }
+
+  /** Grand sceau de laiton au centre de la scène : il frappe, irradie, puis s'efface sans bloquer la main. */
+  private sceau(resolues: number): void {
+    const t = texteSceau(resolues);
+    const el = h(
+      'div.sceau',
+      { 'aria-hidden': 'true', 'data-test': 'sceau' },
+      h('div.sceau-rayons'),
+      h('div.sceau-disque', {}, h('span.sceau-etoile', {}, '✦'), h('strong', {}, t.titre), h('small', {}, t.sous)),
+    );
+    this.el.querySelector('.cadre-scene')?.append(el);
+    this.miseEnScene.sceaux++;
+    this.vibrer('sceau');
+    window.setTimeout(() => el.remove(), dureeSceau(this.hotes.reglages().animationsReduites));
+  }
+
+  /** Cartel d'arrivée dans une salle : nom, sous-titre et heure du récit, sur un bandeau qui se dissipe. */
+  private cartel(salle: SalleId): void {
+    const def = DEF_SALLES[salle];
+    const el = h(
+      'div.cartel',
+      { 'aria-hidden': 'true', 'data-test': 'cartel' },
+      h('small.cartel-heure', {}, heureRecit(this.etat.stats.tempsJeu).texte),
+      h('strong', {}, def.nom),
+      h('span.cartel-filet'),
+      h('em', {}, def.sousTitre),
+    );
+    this.el.querySelector('.cadre-scene')?.append(el);
+    this.miseEnScene.cartels++;
+    if (salle !== 'cabinet') this.vibrer('salle');
+    window.setTimeout(() => el.remove(), dureeCartel(this.hotes.reglages().animationsReduites));
+  }
+
+  /** Reconstruit la poussière et le rayon de lune de la salle affichée. */
+  private rendreAmbiance(salle: SalleId): void {
+    const a = AMBIANCE[salle];
+    this.ambiance.style.setProperty('--teinte', a.teinte);
+    this.ambiance.style.setProperty('--rayon', a.rayon);
+    this.ambiance.innerHTML =
+      '<div class="rayon-lune"></div>' +
+      grains(salle)
+        .map((g) => `<i style="left:${g.x}%;top:${g.y}%;width:${g.t}px;height:${g.t}px;animation-duration:${g.d}s;animation-delay:${g.delai}s;--dx:${g.dx}px"></i>`)
+        .join('');
   }
 
   private jouerEvenements(evs: Evenement[]): void {
@@ -173,7 +242,8 @@ export class EcranJeu {
           break;
       }
     }
-    if (messages.some((m) => m.ton === 'echec') && this.hotes.reglages().vibrations) navigator.vibrate?.(40);
+    if (messages.some((m) => m.ton === 'echec')) this.vibrer('echec');
+    else if (gains.length) this.vibrer('gain');
     if (messages.some((m) => m.ton === 'succes') || gains.length) this.selection = null;
     this.rendre(changeSalle);
     for (const o of gains) this.animerGain(o);
@@ -209,6 +279,7 @@ export class EcranJeu {
       void this.scene.offsetWidth;
       this.scene.classList.add('fondu');
       this.salleAffichee = e.salle;
+      this.rendreAmbiance(e.salle);
     }
     this.scene.innerHTML = def.dessiner(e);
     this.scene.dataset.salle = e.salle;
