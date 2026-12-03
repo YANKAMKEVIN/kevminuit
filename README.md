@@ -11,6 +11,12 @@ Escape game point-and-click pour mobile et ordinateur. Mont-Ardent, 13 avril 191
 - **Bilan en file** : étoiles, rang, phrase qui nomme la réussite, et la prochaine marche en dernier.
 - Sauvegarde automatique, hors ligne (PWA), sons et ambiance synthétisés.
 
+## Mise en scène (1.4.0)
+
+L'observatoire respire, façon The Room : poussière dorée qui dérive dans un rayon de lune propre à chaque salle, cartel « 23 H 00 · Le Cabinet » à l'arrivée dans une salle, et grand sceau de laiton « Énigme résolue · n sur 6 » à chaque énigme (le sixième annonce « Dernière énigme ! »). Les overlays ne bloquent jamais le toucher, se raccourcissent en mouvement réduit, et les vibrations passent par le réglage. Logique pure et testée dans `src/ui/mise-en-scene.ts`.
+
+![Avant / après](docs/captures/mise-en-scene-avant-apres.webp)
+
 ## Architecture
 
 ```

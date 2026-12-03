@@ -167,6 +167,13 @@ for (let i = 0; i < 4; i++) for (let k = 0; k < 10 - [1, 2, 3, 4][i]; k++) await
 await capture('05_cadenas');
 await cadenas('1040');
 verifier(await drapeau('tiroir_ouvert'), 'le code 1040 ouvre le tiroir');
+{
+  const mes = await page.evaluate(() => window.__kevminuit.miseEnScene());
+  verifier(mes?.sceaux === 1 && mes?.cartels === 1, `mise en scène : cartel du cabinet à l’ouverture et sceau de la première énigme (${JSON.stringify(mes)})`);
+  const sceau = await page.locator('[data-test=sceau]').evaluate((el) => getComputedStyle(el).pointerEvents).catch(() => 'absent');
+  verifier(sceau === 'none' || sceau === 'absent', 'le sceau ne prend aucun toucher');
+  verifier((await page.locator('.ambiance i').count()) >= 12, 'la scène respire : poussière dorée dans le rayon de lune');
+}
 verifier((await possede('loupe')) && (await possede('allumettes')) && (await possede('cle_remontage')), 'loupe, allumettes et clé de remontage obtenues');
 await toucher('pendule', 'cle_remontage');
 verifier(await possede('petit_rouage'), 'la clé de remontage relance la pendule : petit rouage');
@@ -204,6 +211,7 @@ verifier((await possede('cle_atelier')) && (await etat()).stats.indices === 1, '
 
 await toucher('porte_atelier', 'cle_atelier');
 verifier((await salle()) === 'atelier', 'la clé ouvre l’atelier');
+verifier((await page.locator('[data-test=cartel]').count()) === 1 && (await page.locator('[data-test=cartel] strong').innerText()).includes('Atelier'), 'un cartel annonce l’atelier à son ouverture');
 await pause(700);
 await capture('11_atelier');
 

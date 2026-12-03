@@ -46,6 +46,7 @@ if (import.meta.env.PROD && import.meta.env.MODE !== 'single' && !app.modeRobot 
   app,
   ecran: () => app.ecran,
   etat: () => app.jeu?.etatCourant ?? null,
+  miseEnScene: () => (app.jeu ? { ...app.jeu.miseEnScene } : null),
   rectZone,
 };
 initNatif(app);
