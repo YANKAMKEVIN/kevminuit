@@ -112,14 +112,10 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: npm run mobile:test -- kevminuit-debug.apk
-      - name: Machine hôte après un échec (émulateur tué faute de mémoire ou planté ?)
+      # Recopié au fil du parcours : reste lisible même si l'émulateur s'est figé ou arrêté.
+      - name: Fin du journal Android (si le parcours échoue)
         if: failure()
-        run: |
-          free -m; lscpu | grep -E "Model name|Vendor"; uname -r
-          echo "--- émulateur encore en vie ?"; pgrep -fa "qemu-system|crashpad" || echo "aucun processus d'émulateur"
-          echo "--- plantages enregistrés par l'émulateur"; ls -laR /tmp/android-runner 2>/dev/null | head -40 || true
-          echo "--- noyau de la machine hôte"; sudo dmesg -T | tail -25 || true
-          echo "--- dernières lignes du journal Android avant l'arrêt"; tail -n 220 tests/e2e/out/android-logcat-direct.txt 2>/dev/null | cut -c1-400 || true
+        run: tail -n 150 tests/e2e/out/android-logcat-direct.txt 2>/dev/null | cut -c1-300 || true
       - name: Captures et journal
         if: always()
         uses: actions/upload-artifact@v4
@@ -127,46 +123,6 @@ jobs:
           name: captures-android
           path: tests/e2e/out/
           retention-days: 7
-
-  # TEMPORAIRE (diagnostic) : le parcours de main, tel quel, sur la même machine et le même
-  # émulateur, pour savoir si l'arrêt de l'émulateur vient de la refonte ou de la machine de CI.
-  temoin:
-    name: Témoin temporaire, parcours de main sur l'émulateur
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-      - uses: gradle/actions/setup-gradle@v4
-      - run: npm ci --no-audit --no-fund
-      - run: npm run mobile:sync
-      - working-directory: android
-        run: ./gradlew --no-daemon assembleDebug
-      - name: Accélération matérielle (KVM)
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          target: default
-          arch: x86_64
-          profile: pixel_7
-          cores: 4
-          ram-size: 4096M
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: npm run mobile:test -- android/app/build/outputs/apk/debug/app-debug.apk
-      - if: always()
-        run: lscpu | grep -E "Model name|Vendor" ; uname -r
 
   publier:
     name: Publication de l'APK (Releases)
