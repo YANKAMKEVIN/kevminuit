@@ -127,7 +127,7 @@ for (const [sel, fond] of [['.surtitre', NUIT], ['.logo', NUIT], ['.soustitre', 
   verifier(Math.abs(pivot.x - (jouer.x + jouer.width / 2)) < 3 && Math.abs(pivot.y - (jouer.y + jouer.height / 2)) < 3, 'identité : l’alidade « Viser » passe par le pivot de l’astrolabe');
   verifier((await page.locator('[data-test=nouvelle]').innerText()).toUpperCase().startsWith('VISER'), 'identité : le verbe du jeu est « Viser »');
   verifier(await page.evaluate(() => document.fonts.check("700 20px 'Bodoni Moda'") && [...document.fonts].some((f) => f.family.includes('Bodoni Moda') && f.status === 'loaded')), 'identité : Bodoni Moda est chargée depuis le jeu, sans réseau');
-  verifier((await page.locator('.astrolabe-tourne').evaluate((el) => getComputedStyle(el).animationName)) === 'voute', 'identité : la voûte de l’araignée tourne au repos');
+  verifier((await page.locator('.ecran-titre .astrolabe-tourne .voute').evaluate((el) => getComputedStyle(el).animationName)) === 'voute', 'identité : la voûte de l’araignée tourne au repos');
   const dans = await page.evaluate(() => {
     const d = document.querySelector('.astrolabe-disque').getBoundingClientRect();
     const boite = (el) => el.getBoundingClientRect();

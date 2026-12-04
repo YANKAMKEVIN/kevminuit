@@ -129,8 +129,9 @@ export function araignee(): string {
     griffes += `<path d="M${f(base.x)} ${f(base.y)}Q${f(flanc.x)} ${f(flanc.y)} ${f(p.x)} ${f(p.y)}"/>`;
     astres += `<path d="${etoile4(p.x, p.y, 4.2)}"/>`;
   }
+  // La voûte tourne dans le dessin lui-même (groupe « voute ») et non comme un calque HTML pivoté.
   return `<svg viewBox="-100 -100 200 200" class="astrolabe-araignee" aria-hidden="true">
-  <g transform="scale(1.19)"><g fill="none" stroke="${PALETTE.laiton}" stroke-linecap="round">
+  <g class="voute"><g transform="scale(1.19)"><g fill="none" stroke="${PALETTE.laiton}" stroke-linecap="round">
     <circle r="79.5" stroke-width="2.6"/>
     <circle cx="0" cy="26" r="50" stroke-width="4.2"/>
     <circle cx="0" cy="26" r="50" stroke="${PALETTE.encre}" stroke-width="2.4" stroke-dasharray=".5 4.74" opacity=".7"/>
@@ -139,7 +140,7 @@ export function araignee(): string {
     <g stroke-width="2">${griffes}</g>
   </g>
   <g fill="${PALETTE.parchemin}">${astres}</g>
-  </g>
+  </g></g>
 </svg>`;
 }
 

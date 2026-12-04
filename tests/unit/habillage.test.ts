@@ -144,17 +144,20 @@ describe('feuilles de style de l’habillage', () => {
   it('le mouvement signature (la voûte qui tourne) passe par transform et s’arrête en mouvement réduit', () => {
     const a = css('astrolabe.css');
     expect(a).toMatch(/@keyframes voute \{ to \{ transform: rotate\(360deg\); \} \}/);
-    expect(a).toMatch(/\.astrolabe-tourne \{[^}]*animation: voute/);
+    expect(a).toMatch(/\.astrolabe-tourne \.voute \{[^}]*animation: voute/);
     expect(toutLeCss).toMatch(/@media \(prefers-reduced-motion: reduce\)/);
     expect(toutLeCss).toMatch(/html\.sobre \*/);
   });
 
   it('les menus restent légers à dessiner : mouvements continus par crans, ni filtre ni masque arrondi sur l’astrolabe', () => {
-    // Sans carte graphique (émulateur Android de la CI, petits téléphones), une voûte qui tourne à
-    // chaque image sous un masque arrondi, une alidade à ombre filtrée et une comète qui fait
-    // repeindre toute la carte coûtent un rendu complet soixante fois par seconde.
+    // Sans carte graphique (émulateur Android de la CI, petits téléphones) : un calque HTML pivoté
+    // en continu faisait tomber l'émulateur ; masque arrondi, ombre filtrée et comète repeinte à
+    // chaque image coûtaient un rendu complet soixante fois par seconde.
     const a = css('astrolabe.css');
-    expect(a).toMatch(/\.astrolabe-tourne \{[^}]*animation: voute \d+s steps\(\d+\) infinite/);
+    // La voûte tourne dans son dessin SVG : aucun calque HTML pivoté.
+    expect(a).toMatch(/\.astrolabe-tourne \.voute \{[^}]*animation: voute \d+s steps\(\d+\) infinite/);
+    expect(a).not.toMatch(/\.astrolabe-tourne \{[^}]*animation/);
+    expect(araignee()).toMatch(/<g class="voute">/);
     expect(css('menus.css')).toMatch(/\.comete-titre \{[^}]*animation: comete \d+s steps\(\d+\)/);
     expect(a).not.toMatch(/\.astrolabe-ciel \{[^}]*border-radius/);
     expect(a).not.toMatch(/filter:|will-change/);
