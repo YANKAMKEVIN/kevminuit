@@ -18,6 +18,7 @@ import { h, vider } from './dom';
 import { ecranFin } from './ecrans/fin';
 import { panneauReglages } from './ecrans/reglages';
 import { ecranTitre } from './ecrans/titre';
+import { menuAstrolabe } from './habillage/menu-astrolabe';
 import { EcranJeu } from './jeu';
 
 function stockageNavigateur(): Stockage {
@@ -145,9 +146,14 @@ export class App {
     const corps = h(
       'div.menu-jeu',
       {},
-      h('button.bouton.principal', { on: { click: () => jeu.fermerModale() } }, 'Reprendre'),
-      h('button.bouton', { on: { click: () => this.ouvrirReglages() } }, 'Réglages'),
-      h('button.bouton', { 'data-test': 'retour-titre', on: { click: () => this.titre() } }, 'Retour au titre'),
+      menuAstrolabe({
+        nom: 'Pause',
+        principale: { libelle: 'Reprendre', detail: 'la visée', test: 'reprendre', action: () => jeu.fermerModale() },
+        secondaires: [
+          { libelle: 'Réglages', action: () => this.ouvrirReglages() },
+          { libelle: 'Retour au titre', test: 'retour-titre', action: () => this.titre() },
+        ],
+      }),
       h('p.petit', {}, 'La partie est sauvegardée automatiquement.'),
     );
     jeu.ouvrirModale('Pause', corps);

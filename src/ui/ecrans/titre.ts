@@ -3,9 +3,10 @@ import { DEF_SALLES } from '../../core/monde';
 import type { Records } from '../../core/sauvegarde';
 import { formaterDuree, heureRecit, TITRES_RANG } from '../../core/score';
 import type { EtatJeu } from '../../core/types';
-import { afficheTitre } from '../art/titre';
 import type { Audio } from '../audio';
 import { h } from '../dom';
+import { carteCiel } from '../habillage/carte-ciel';
+import { menuAstrolabe, type CommandeAstrolabe } from '../habillage/menu-astrolabe';
 
 export interface OptionsTitre {
   partieEnCours: EtatJeu | null;
@@ -22,50 +23,40 @@ export function ecranTitre(o: OptionsTitre): HTMLElement {
     f();
   };
   const p = o.partieEnCours;
-  // Un seul gros bouton, sous le pouce ; les autres en rangée dessous.
+  // L'alidade de l'astrolabe est la commande principale (sous le pouce) ; les autres sont gravées au dos.
   const nouvelle = reveil(() => (p && !confirmerNouvelle() ? undefined : o.nouvelle()));
-  const principal = p
-    ? h(
-        'button.bouton.principal.grand',
-        { 'data-test': 'continuer', on: { click: reveil(o.continuer) } },
-        h('span', {}, 'Continuer'),
-        h('small', {}, `${DEF_SALLES[p.salle].nom} · ${heureRecit(p.stats.tempsJeu).texte} · ${Math.round(progression(p) * 100)} %`),
-      )
-    : h('button.bouton.principal.grand', { 'data-test': 'nouvelle', on: { click: nouvelle } }, 'Jouer');
-  const boutons = h(
-    'div.boutons-titre',
-    {},
-    principal,
-    h(
-      'div.rangee',
-      {},
-      p ? h('button.bouton.second', { 'data-test': 'nouvelle', on: { click: nouvelle } }, 'Nouvelle partie') : null,
-      h('button.bouton.second', { 'data-test': 'reglages', on: { click: o.reglages } }, 'Réglages'),
-    ),
-  );
+  const reglages: CommandeAstrolabe = { libelle: 'Réglages', test: 'reglages', action: o.reglages };
+  const menu = p
+    ? menuAstrolabe({
+        nom: 'Menu principal',
+        principale: { libelle: 'Reprendre la visée', detail: `${DEF_SALLES[p.salle].nom} · ${heureRecit(p.stats.tempsJeu).texte} · ${Math.round(progression(p) * 100)} %`, test: 'continuer', action: reveil(o.continuer) },
+        secondaires: [{ libelle: 'Nouvelle partie', test: 'nouvelle', action: nouvelle }, reglages],
+      })
+    : menuAstrolabe({ nom: 'Menu principal', principale: { libelle: 'Viser', detail: 'la comète de minuit', test: 'nouvelle', action: nouvelle }, secondaires: [reglages] });
   const r = o.records;
   const palmares = r.parties
     ? h(
-        'div.palmares',
+        'p.palmares',
         {},
-        h('span', {}, `Meilleur temps : ${formaterDuree(r.meilleurTemps ?? 0)}`),
-        h('span', {}, '★'.repeat(r.meilleuresEtoiles) + '☆'.repeat(3 - r.meilleuresEtoiles)),
+        h('span', {}, `Meilleur relevé ${formaterDuree(r.meilleurTemps ?? 0)}`),
+        h('span', { 'aria-label': `${r.meilleuresEtoiles} étoiles sur 3` }, '★'.repeat(r.meilleuresEtoiles) + '☆'.repeat(3 - r.meilleuresEtoiles)),
         r.rangs.includes('maitre') ? h('span', {}, TITRES_RANG.maitre) : null,
       )
     : null;
   return h(
     'div.ecran.ecran-titre',
     {},
-    h('div.fond-affiche', { html: afficheTitre() }),
+    h('div.fond-carte', { html: carteCiel() }),
+    h('div.filet-carte', { 'aria-hidden': 'true' }),
     h(
-      'div.contenu-titre',
+      'header.cartouche',
       {},
-      h('p.surtitre', {}, 'Un escape game au clair de lune'),
-      h('h1.logo', {}, h('span.kev', {}, 'KEV'), 'MINUIT'),
+      h('p.surtitre', {}, 'Mont-Ardent · 13 avril 1910 · 23 h'),
+      h('h1.logo', {}, h('span.kev', {}, 'Kev'), 'minuit'),
       h('p.soustitre', {}, 'Minuit à l’Observatoire'),
       palmares,
-      boutons,
     ),
+    menu,
     h('p.mention', {}, 'Quatre salles, quinze énigmes, une comète. Sauvegarde automatique.'),
   );
 }

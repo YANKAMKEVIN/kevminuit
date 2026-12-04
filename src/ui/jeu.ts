@@ -8,6 +8,8 @@ import type { Action, EnigmeId, EtatJeu, Evenement, ObjetId, SalleId, VueId, Zon
 import { HAUTEUR_SCENE, LARGEUR_SCENE, type Rect } from './art/commun';
 import { iconeObjet } from './art/objets';
 import { h, vider } from './dom';
+import { creerCadran } from './habillage/cadran';
+import { rendreConstellation } from './habillage/constellation';
 import { dessinerAtelier, ZONES_ATELIER } from './scenes/atelier';
 import { dessinerCabinet, ZONES_CABINET } from './scenes/cabinet';
 import { dessinerCoupole, ZONES_COUPOLE } from './scenes/coupole';
@@ -54,7 +56,7 @@ export class EcranJeu {
   private narration = h('div.narration', { role: 'status', 'aria-live': 'polite' });
   private inventaire = h('div.inventaire', { role: 'toolbar', 'aria-label': 'Inventaire' });
   private detail = h('div.detail-objet');
-  private horloge = h('span.horloge');
+  private cadran = creerCadran();
   private jauge = h('span.jauge-remplie');
   private titreSalle = h('div.titre-salle');
   private onglets = h('nav.onglets', { 'aria-label': 'Salles' });
@@ -77,7 +79,7 @@ export class EcranJeu {
     this.el = h(
       'div.ecran.ecran-jeu',
       {},
-      h('header.barre', {}, menu, h('div.centre-barre', {}, this.titreSalle, h('div.jauge', {}, this.jauge)), this.horloge, loupeZones, indice),
+      h('header.barre', {}, menu, h('div.centre-barre', {}, this.titreSalle), this.cadran.el, loupeZones, indice, h('div.jauge', { 'aria-hidden': 'true' }, this.jauge)),
       this.onglets,
       h('div.cadre-scene', {}, this.scene, this.ambiance, this.calqueZones, this.narration),
       h('footer.pied', {}, this.detail, this.inventaire),
@@ -306,22 +308,16 @@ export class EcranJeu {
     this.calqueZones.classList.toggle('guidee', this.guide);
     // En-tête.
     this.titreSalle.innerHTML = `<strong>${DEF_SALLES[e.salle].nom}</strong><small>${DEF_SALLES[e.salle].sousTitre}</small>`;
-    vider(this.onglets);
-    const acces = sallesAccessibles(e);
-    if (acces.length > 1)
-      for (const s of acces)
-        this.onglets.append(
-          h('button.onglet' + (s === e.salle ? '.actif' : ''), { 'data-salle': s, on: { click: () => this.agir({ type: 'aller', salle: s }) } }, DEF_SALLES[s].nom.replace(/^(Le |La |L')/, '')),
-        );
+    rendreConstellation(this.onglets, sallesAccessibles(e), e.salle, (salle) => this.agir({ type: 'aller', salle }));
     this.majBarre();
     this.rendreInventaire();
   }
 
   private majBarre(): void {
     const t = heureRecit(this.etat.stats.tempsJeu);
-    this.horloge.textContent = t.texte;
-    this.horloge.classList.toggle('tard', t.h === 23 && t.m >= 50);
-    this.horloge.classList.toggle('passe', t.h === 0 || t.h < 23);
+    this.cadran.maj(t);
+    this.cadran.el.classList.toggle('tard', t.h === 23 && t.m >= 50);
+    this.cadran.el.classList.toggle('passe', t.h === 0 || t.h < 23);
     this.jauge.style.width = `${Math.round(progression(this.etat) * 100)}%`;
   }
 
