@@ -2,7 +2,8 @@
 // installation propre, lancement, touchers réels à l'écran, diagnostic et bilan.
 // Le parcours propre au jeu est dans tests/e2e/android.mjs.
 import { _android as android } from 'playwright';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { createWriteStream, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const ROOT = new URL('../..', import.meta.url).pathname;
 export const PKG = JSON.parse(readFileSync(`${ROOT}capacitor.config.json`, 'utf8')).appId;
@@ -30,13 +31,35 @@ export { device };
 export const sh = async (cmd) => String(await device.shell(cmd));
 export const shot = async (name) => writeFileSync(`${OUT}/android-${name}.png`, await device.shell('screencap -p'));
 
-/** Attend une condition dans la page ; un délai dépassé compte comme un échec. */
+/** Attend une condition dans la page ; un délai dépassé compte comme un échec. Toute autre panne
+ * (page fermée, appareil perdu) est nommée telle quelle : ce n'est pas un délai dépassé. */
 export async function until(page, what, fn, ms = 15000, arg = null) {
   try {
     await page.waitForFunction(fn, arg, { timeout: ms });
     return true;
+  } catch (e) {
+    const raison = e?.name === 'TimeoutError' || /Timeout \d+ms exceeded/.test(e?.message ?? '') ? 'délai dépassé' : String(e?.message ?? e).split('\n')[0];
+    return check(false, `${what} (${raison})`);
+  }
+}
+
+/** Réponse de `promesse`, ou `defaut` si elle échoue ou tarde plus de `ms` (page ou appareil figé). */
+export const ouSinon = (promesse, ms, defaut) => Promise.race([Promise.resolve(promesse).catch(() => defaut), sleep(ms).then(() => defaut)]);
+
+/** L'appareil répond-il encore à adb ? (Un émulateur figé ou arrêté ne répond plus.) */
+export const appareilRepond = async () => (await ouSinon(sh('echo vivant'), 8000, '')).includes('vivant');
+
+// Journal de l'appareil (noyau compris) recopié au fil de l'eau sur la machine : si l'émulateur
+// se fige ou s'arrête en plein parcours, `logcat -d` ne répond plus et ce fichier est la seule trace.
+let journal = null;
+function suivreJournal() {
+  try {
+    const adb = process.env.ANDROID_HOME ? `${process.env.ANDROID_HOME}/platform-tools/adb` : 'adb';
+    journal = spawn(adb, ['-s', device.serial(), 'logcat', '-b', 'main,system,crash,kernel', '-v', 'time'], { stdio: ['ignore', 'pipe', 'ignore'] });
+    journal.on('error', () => (journal = null)); // adb introuvable : on s'en passe
+    journal.stdout.pipe(createWriteStream(`${OUT}/android-logcat-direct.txt`));
   } catch {
-    return check(false, `${what} (délai dépassé)`);
+    journal = null;
   }
 }
 
@@ -72,7 +95,7 @@ export async function back() {
  * Sans attendre la fin si `background` (pour lire l'état du jeu pendant l'appui). */
 export async function tapOn(page, sel, { holdMs = 0, background = false, fx = 0.5, fy = 0.5 } = {}) {
   await front();
-  // « text=Jouer » : le bouton (ou lien) visible dont le texte commence par « Jouer »
+  // « text=Viser » : le bouton (ou lien) visible dont le texte commence par « Viser »
   const find = (s) => (s.startsWith('text=') ? [...document.querySelectorAll('button, a, [role=button]')].find((e) => e.offsetParent && e.textContent.trim().startsWith(s.slice(5))) : document.querySelector(s));
   await page.evaluate(([f, s]) => new Function(`return ${f}`)()(s)?.scrollIntoView({ block: 'center', inline: 'center' }), [find.toString(), sel]);
   await sleep(400);
@@ -125,6 +148,7 @@ export async function launch(apk) {
   await sh('input keyevent KEYCODE_HOME');
   await sleep(4000);
   await sh('logcat -c');
+  suivreJournal();
   await sh(`am start -W -n ${PKG}/.MainActivity`);
   const webview = await device.webView({ pkg: PKG }, { timeout: 30000 });
   return webview.page();
@@ -170,16 +194,24 @@ export const measureFps = (page) =>
 export async function finish(error) {
   if (error) {
     check(false, `parcours interrompu : ${error instanceof Error ? error.message : error}`);
-    await shot('erreur').catch(() => {});
-    await diag("après l'interruption").catch(() => {});
+    await ouSinon(shot('erreur'), 15000);
+    await ouSinon(diag("après l'interruption"), 15000);
   }
-  const log = await sh('logcat -d').catch(() => '');
+  journal?.kill();
+  // Sans journal, on ne peut rien affirmer : « aucun plantage » serait un faux succès.
+  const vivant = await appareilRepond();
+  const log = vivant ? await ouSinon(sh('logcat -d'), 20000, '') : '';
+  if (!check(vivant && log.length > 0, vivant ? "journal de l'appareil lu" : "l'appareil répond encore à adb (sinon : émulateur figé ou arrêté ; voir android-logcat-direct.txt et la sortie de l'émulateur)")) {
+    await ouSinon(device.close(), 5000);
+    console.log(`\n${fails.length} échec(s) sur Android.`);
+    process.exit(1);
+  }
   const crash = log.split('\n').filter((l) => /FATAL EXCEPTION|AndroidRuntime.*dev\.kevin|Fatal signal|Force removing ActivityRecord.*dev\.kevin.*app died/.test(l));
   check(crash.length === 0, `aucun plantage natif${crash.length ? ' : ' + crash.slice(0, 2).join(' | ') : ''}`);
   const jsErr = log.split('\n').filter((l) => /Capacitor\/Console/.test(l) && /\sE\s|Uncaught|TypeError|ReferenceError/.test(l));
   check(jsErr.length === 0, `aucune erreur JavaScript${jsErr.length ? ' : ' + jsErr.slice(0, 3).join(' | ') : ''}`);
   writeFileSync(`${OUT}/android-logcat.txt`, log);
-  await device.close();
+  await ouSinon(device.close(), 5000);
   console.log(fails.length ? `\n${fails.length} échec(s) sur Android.` : '\nParcours Android réussi.');
   process.exit(fails.length ? 1 : 0);
 }

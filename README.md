@@ -6,10 +6,24 @@ Escape game point-and-click pour mobile et ordinateur. Mont-Ardent, 13 avril 191
 - **15 énigmes** : cadrans à molettes, objets à combiner, train d'engrenages, banc de miroirs à rayon de lune, cadrans de constellations, planétaire à anneaux liés.
 - **Horloge du récit** : une minute réelle = une minute dans l'observatoire. Avant minuit, la meilleure fin.
 - **Indices progressifs** (jusqu'à la solution), bilan en étoiles et rangs.
-- **On joue tout de suite** : « Jouer » ouvre le cabinet sans introduction à passer. Le récit tient en une ligne dans la scène, une main montre la lettre et le reste s'assombrit jusqu'au premier toucher.
-- **Cibles de 44 px au moins**, même pour la bougie ou la lettre ; bouton principal de l'accueil sous le pouce (75 % de la hauteur).
+- **On joue tout de suite** : l'alidade « Viser » ouvre le cabinet sans introduction à passer. Le récit tient en une ligne dans la scène, une main montre la lettre et le reste s'assombrit jusqu'au premier toucher.
+- **Cibles de 44 px au moins**, même pour la bougie ou la lettre ; commande principale de l'accueil sous le pouce (75 % de la hauteur) ; 48 px pour les commandes de l'interface.
 - **Bilan en file** : étoiles, rang, phrase qui nomme la réussite, et la prochaine marche en dernier.
 - Sauvegarde automatique, hors ligne (PWA), sons et ambiance synthétisés.
+
+## Identité : astrolabe et carte du ciel
+
+Le menu est un objet du monde du jeu : l'astrolabe de Célestine, posé sur une planche d'atlas céleste.
+
+- **Matière** : laiton gravé (limbe gradué en heures, dos gravé) sur une carte du ciel à plat, sans halo.
+- **Lettrage** : Bodoni Moda, embarquée (`src/polices/`, licence OFL jointe).
+- **Forme de bouton** : l'alidade, règle de visée pointée aux deux bouts avec ses pinnules ; les commandes secondaires sont gravées au dos du disque, les icônes sont des plaquettes à pans coupés.
+- **Verbe** : « Viser » (« Reprendre la visée », « Viser encore »).
+- **Mouvement** : l'araignée (la carte du ciel ajourée) tourne lentement sur le tympan ; dans le HUD, l'alidade du cadran monte de l'horizon (23 h) au zénith (minuit).
+
+En partie, les salles se choisissent sur une **constellation à relier** : une étoile par salle, un trait de laiton entre celles qui sont ouvertes. L'avancement se lit sur l'échelle graduée de la barre, le récit arrive sur un bandeau gravé, les poches sont des cases à pans coupés. Code dans `src/ui/habillage/` (dessins SVG purs, composants, feuilles de style), testé par `tests/unit/habillage.test.ts` et par le parcours robot.
+
+![Identité : avant / après](docs/captures/identite-avant-apres.webp)
 
 ## Mise en scène (1.4.0)
 
@@ -29,6 +43,7 @@ src/core/            moteur pur, sans DOM (testable)
   sauvegarde.ts      sauvegarde versionnée : somme de contrôle, copie de secours, migrations
   score.ts soluce.ts horloge, bilan, solution complète de référence
 src/ui/              interface : scènes SVG, gros plans, énigmes interactives, audio, écrans
+src/ui/habillage/    identité « astrolabe et carte du ciel » : astrolabe, carte, constellation des salles, cadran, CSS
 tests/unit/          Vitest : moteur, énigmes, sauvegarde, indices, exploration exhaustive
 tests/e2e/           robot Playwright qui joue toute la partie au doigt (format téléphone) et mesure la grille
                      « top 10 mobile » : premier geste, bouton principal, cibles de 44 px, contrastes, bilan en file

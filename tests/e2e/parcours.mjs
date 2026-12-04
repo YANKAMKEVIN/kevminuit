@@ -95,7 +95,8 @@ verifier((await page.locator('[data-test=continuer]').count()) === 0, 'titre : p
 // ─── Grille « top 10 mobile » : accueil, premier geste, cibles, contrastes ───
 console.log('Grille top 10 mobile');
 const HAUTEUR = page.viewportSize().height;
-const NUIT = [5, 7, 15];
+const NUIT = [14, 24, 54];
+const LAITON = [198, 162, 74];
 const lum = (c) => {
   const f = (v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
   return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
@@ -114,9 +115,29 @@ verifier(jouer.width >= 240 && jouer.height >= 52, `accueil : bouton principal d
 verifier(centreJouer >= 0.72 && centreJouer <= 0.79, `accueil : bouton principal à ${(centreJouer * 100).toFixed(1)} % de la hauteur (entre 72 et 79 %)`);
 verifier((await page.locator('.ecran-titre .bouton.principal').count()) === 1, 'accueil : un seul bouton principal');
 verifier((await page.locator('.ecran-titre button').evaluateAll((els) => els.filter((el) => el.getBoundingClientRect().width < 44 || el.getBoundingClientRect().height < 44).length)) === 0, 'accueil : toutes les commandes font au moins 44 px');
-for (const sel of ['.surtitre', '.soustitre', '.mention', '[data-test=reglages]']) {
-  const c = await contraste(sel, NUIT);
+// « Réglages » est gravé dans le laiton du dos de l'astrolabe ; le reste se lit sur la carte du ciel.
+for (const [sel, fond] of [['.surtitre', NUIT], ['.logo', NUIT], ['.soustitre', NUIT], ['.mention', NUIT], ['[data-test=reglages]', LAITON], ['[data-test=nouvelle]', LAITON]]) {
+  const c = await contraste(sel, fond);
   verifier(c >= 4.5, `accueil : « ${sel} » lisible (contraste ${c.toFixed(1)}:1)`);
+}
+// ─── Identité : l'astrolabe porte le menu ───
+{
+  const disque = await page.locator('.ecran-titre .astrolabe-disque').boundingBox();
+  const pivot = { x: disque.x + disque.width / 2, y: disque.y + disque.height / 2 };
+  verifier(Math.abs(pivot.x - (jouer.x + jouer.width / 2)) < 3 && Math.abs(pivot.y - (jouer.y + jouer.height / 2)) < 3, 'identité : l’alidade « Viser » passe par le pivot de l’astrolabe');
+  verifier((await page.locator('[data-test=nouvelle]').innerText()).toUpperCase().startsWith('VISER'), 'identité : le verbe du jeu est « Viser »');
+  verifier(await page.evaluate(() => document.fonts.check("700 20px 'Bodoni Moda'") && [...document.fonts].some((f) => f.family.includes('Bodoni Moda') && f.status === 'loaded')), 'identité : Bodoni Moda est chargée depuis le jeu, sans réseau');
+  verifier((await page.locator('.ecran-titre .astrolabe-tourne .voute').evaluate((el) => getComputedStyle(el).animationName)) === 'voute', 'identité : la voûte de l’araignée tourne au repos');
+  const dans = await page.evaluate(() => {
+    const d = document.querySelector('.astrolabe-disque').getBoundingClientRect();
+    const boite = (el) => el.getBoundingClientRect();
+    const tient = [...document.querySelectorAll('.ecran-titre .astrolabe button')].every((el) => boite(el).left >= d.left - 1 && boite(el).right <= d.right + 1 && boite(el).bottom <= d.bottom + 1);
+    const cart = boite(document.querySelector('.cartouche'));
+    const trone = boite(document.querySelector('.astrolabe-suspension'));
+    return { tient, libre: cart.bottom < trone.top, large: document.documentElement.scrollWidth <= innerWidth, mention: boite(document.querySelector('.mention')).top >= d.bottom };
+  });
+  verifier(dans.tient && dans.libre && dans.large && dans.mention, `identité : rien ne déborde ni ne se chevauche à l’accueil (${JSON.stringify(dans)})`);
+  verifier((await page.locator('.ecran-titre').evaluate((el) => el.querySelectorAll('[style*="border-radius"], .rangee').length)) === 0, 'identité : plus de boutons arrondis en rangée');
 }
 const depart = Date.now();
 await page.locator('[data-test=nouvelle]').tap();
@@ -145,6 +166,15 @@ const petites = cibles.filter((c) => c.l < 44 || c.h < 44);
 verifier(cibles.every((c) => c.centre), 'chaque zone répond en son centre');
 verifier(petites.length > 0 && petites.every((c) => c.coins >= 3), `les ${petites.length} petites zones (${petites.map((c) => `${c.zone} ${c.l} × ${c.h}`).join(', ')}) se touchent sur 44 px au moins`);
 verifier((await page.locator('.barre button').evaluateAll((els) => els.filter((el) => el.getBoundingClientRect().width < 44 || el.getBoundingClientRect().height < 44).length)) === 0, 'barre du haut : menu, zones et indice font au moins 44 px');
+{
+  const astres = await page.evaluate(() => ({ etoiles: document.querySelectorAll('.constellation .astre').length, ouvertes: document.querySelectorAll('.constellation button.astre').length, relies: document.querySelectorAll('.constellation-traits .relie').length, actif: document.querySelector('.constellation .astre.actif')?.dataset.salle }));
+  verifier(astres.etoiles === 4 && astres.ouvertes === 1 && astres.relies === 0 && astres.actif === 'cabinet', `HUD : la constellation des salles compte quatre étoiles, une seule ouverte (${JSON.stringify(astres)})`);
+  verifier((await page.locator('.constellation button.astre').evaluateAll((els) => els.filter((el) => el.getBoundingClientRect().width < 48 || el.getBoundingClientRect().height < 48).length)) === 0, 'HUD : chaque étoile ouverte se touche sur 48 px au moins');
+  const angle = await page.locator('.cadran-alidade').evaluate((el) => el.style.transform);
+  verifier(angle === 'rotate(-90deg)' && /23 h 00/.test(await page.locator('.horloge').innerText()), `HUD : à 23 h, l’alidade du cadran est à l’horizon (${angle})`);
+  const debord = await page.evaluate(() => [...document.querySelectorAll('.barre > *, .constellation > *, .narration')].filter((el) => el.getBoundingClientRect().right > innerWidth + 1 || el.getBoundingClientRect().left < -1).length);
+  verifier(debord === 0, 'HUD : rien ne déborde de l’écran');
+}
 await capture('02_cabinet');
 // Le premier geste : toucher la lettre là où la main la montre.
 await page.touchscreen.tap(lettre.x + lettre.width / 2, lettre.y + lettre.height / 2);
@@ -157,6 +187,14 @@ console.log('Le Cabinet');
 await toucher('lettre');
 verifier(await modaleOuverte(), 'la lettre de Célestine s’ouvre');
 await capture('03_lettre');
+// Pause : le même astrolabe, l'alidade reprend la visée.
+await fermerModale();
+await page.locator('[data-test=menu]').click();
+verifier((await page.locator('[data-test=modale] .astrolabe').count()) === 1 && (await page.locator('[data-test=modale] .astrolabe button').count()) === 3, 'pause : menu circulaire gravé, trois commandes sur l’astrolabe');
+verifier((await page.locator('[data-test=modale] button').evaluateAll((els) => els.filter((el) => el.getBoundingClientRect().width < 48 || el.getBoundingClientRect().height < 48).length)) === 0, 'pause : toutes les commandes font au moins 48 px');
+await capture('03b_pause');
+await page.locator('[data-test=reprendre]').click();
+verifier(!(await modaleOuverte()), 'pause : l’alidade « Reprendre » referme le menu');
 await toucher('pendule');
 await capture('04_pendule');
 await toucher('tiroir');
@@ -226,7 +264,8 @@ await toucher('globe', 'tournevis');
 verifier(await possede('lentille'), 'le tournevis ouvre le globe : lentille');
 await page.locator('[data-salle=atelier]').click();
 await pause(100);
-verifier((await salle()) === 'atelier', 'les onglets permettent de changer de salle');
+verifier((await salle()) === 'atelier', 'la constellation permet de changer de salle');
+verifier((await page.locator('.constellation-traits .relie').count()) >= 1 && (await page.locator('.constellation .astre.actif').getAttribute('data-salle')) === 'atelier', 'la constellation relie les salles ouvertes et marque la salle courante');
 await toucher('etagere');
 await toucher('etau', 'burette');
 verifier(await possede('rouage_moyen'), 'l’huile desserre l’étau : rouage moyen');
@@ -317,7 +356,7 @@ verifier(await page.locator('[data-test=fin]').isVisible(), 'écran de fin affic
 const file = await page.locator('.contenu-fin.file > :not(.boutons-titre)').evaluateAll((els) => els.map((el) => ({ cls: el.className, d: Number(getComputedStyle(el).getPropertyValue('--rang') || 0) })));
 verifier(file.at(-1).cls === 'suite' && file.every((f, k) => f.d === k), `bilan en file : ${file.length} lignes, une toutes les 300 ms, la prochaine marche en dernier`);
 verifier((await page.locator('.exploit').innerText()).length > 10 && (await page.locator('.suite').innerText()).length > 10, 'le bilan nomme la réussite et annonce la suite');
-for (const sel of ['.contenu-fin .surtitre', '.contenu-fin h1', '.recit', '.rang', '.exploit', '.bilan dt', '.suite']) {
+for (const sel of ['.contenu-fin .surtitre', '.contenu-fin h1', '.recit', '.rang', '.exploit', '.bilan dt', '.bilan dd', '.suite']) {
   const c = await contraste(sel, NUIT);
   verifier(c >= 4.5, `fin : « ${sel} » lisible (contraste ${c.toFixed(1)}:1)`);
 }

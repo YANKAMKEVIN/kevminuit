@@ -1,0 +1,89 @@
+/* ─── Écrans de menu : une planche d'atlas céleste, l'astrolabe posé dessus ─── */
+.fond-carte { position: absolute; inset: 0; }
+.fond-carte svg { display: block; width: 100%; height: 100%; }
+.carte-nom { font-family: var(--titre); font-style: italic; font-weight: 500; font-size: 17px; letter-spacing: .08em; fill: var(--etoile-claire); }
+.carte-nom.laiton { fill: var(--laiton-clair); }
+/* La comète dérive par crans (cinq par seconde) : chaque déplacement redessine la carte entière,
+   qu'il ne faut pas repeindre soixante fois par seconde. */
+.comete-titre { animation: comete 9s steps(45) infinite alternate; }
+@keyframes comete { from { transform: translate(-5px, -3px); } to { transform: translate(5px, 3px); } }
+/* Le filet du cadre de carte : trait fin et échelle alternée, comme au bord d'une planche. */
+.filet-carte { position: absolute; inset: calc(8px + var(--haut)) 8px calc(8px + var(--bas)); border: 1px solid rgba(198, 162, 74, .75); pointer-events: none; color: var(--laiton); }
+.filet-carte::before { content: ''; position: absolute; inset: 2px; opacity: .8;
+  background: repeating-linear-gradient(90deg, currentColor 0 14px, transparent 14px 28px) 0 0 / 100% 3px no-repeat, repeating-linear-gradient(90deg, transparent 0 14px, currentColor 14px 28px) 0 100% / 100% 3px no-repeat,
+    repeating-linear-gradient(0deg, currentColor 0 14px, transparent 14px 28px) 0 0 / 3px 100% no-repeat, repeating-linear-gradient(0deg, transparent 0 14px, currentColor 14px 28px) 100% 0 / 3px 100% no-repeat; }
+
+.cartouche { position: absolute; top: calc(36px + var(--haut)); left: 30px; right: 30px; text-align: left; }
+.surtitre { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: .66rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--laiton-clair); }
+.surtitre::after { content: ''; flex: 1; height: 1px; background: rgba(198, 162, 74, .6); }
+.logo { margin: 0; font-family: var(--titre); font-weight: 700; font-size: clamp(3rem, 16vw, 4.5rem); line-height: .9; letter-spacing: -.015em; color: var(--laiton-clair); }
+.logo .kev { font-style: italic; font-weight: 500; color: var(--parchemin); }
+.soustitre { margin: 12px 0 0; font-family: var(--titre); font-style: italic; font-weight: 500; font-size: 1.16rem; color: var(--parchemin); }
+.palmares { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 12px 0 0; font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--laiton-clair); }
+.mention { position: absolute; left: 24px; right: 24px; bottom: calc(16px + var(--bas)); margin: 0; text-align: center; font-size: clamp(.54rem, 2.85vw, .66rem); white-space: nowrap; color: var(--etoile-claire); }
+/* L'alidade tombe sous le pouce : le pivot de l'astrolabe est à 75 % de la hauteur de l'écran. */
+.ecran-titre .astrolabe { --d: clamp(256px, min(100vw - 28px, 532px, 50dvh - 74px - 2 * var(--bas)), 356px); position: absolute; left: 50%; top: 75%; margin: 0; transform: translate(-50%, -50%); }
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .ecran.ecran-titre { max-width: 820px; }
+  .cartouche { right: 46%; }
+  .logo { font-size: clamp(2.6rem, 8vw, 3.6rem); }
+  .ecran-titre .astrolabe { --d: clamp(256px, 100dvh - 70px, 320px); left: auto; right: 44px; top: 50%; transform: translateY(-50%); }
+  .ecran-titre .astrolabe-suspension, .ecran-titre .carte-figures { display: none; }
+  .mention { right: 46%; left: 30px; text-align: left; bottom: calc(22px + var(--bas)); }
+}
+
+/* ─── Bilan : un relevé d'observation ─── */
+/* Le relevé défile à l'intérieur du filet de la carte, jamais dessous. */
+.contenu-fin { position: absolute; inset: calc(14px + var(--haut)) 14px calc(14px + var(--bas)); overflow-y: auto; display: flex; flex-direction: column; padding: 24px 16px 16px; text-align: left; }
+.entete-fin { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.entete-fin > div:first-child { flex: 1; min-width: 0; }
+.entete-fin h1 { margin: 0; font-family: var(--titre); font-weight: 700; font-size: clamp(1.9rem, 9.4vw, 2.6rem); line-height: 1; color: var(--parchemin); }
+/* L'observatoire peint, vu dans l'oculaire. */
+.oculaire { flex: none; width: 108px; height: 108px; overflow: hidden; border-radius: 50%; border: 5px solid var(--laiton); box-shadow: 0 0 0 1px var(--laiton-sombre), 0 5px 0 rgba(4, 8, 22, .6); }
+.oculaire svg { display: block; width: 100%; height: 100%; }
+.recit { margin: 18px 0 16px; font-family: var(--titre); font-weight: 500; font-size: 1rem; line-height: 1.5; color: var(--parchemin); }
+/* Les étoiles gagnées se relient en constellation. */
+.etoiles { display: flex; align-items: center; font-size: 1.9rem; line-height: 1; color: var(--etoile); }
+.etoiles span { display: flex; align-items: center; }
+.etoiles span + span::before { content: ''; width: 36px; height: 1px; margin: 0 9px; background: currentColor; }
+.etoiles .pleine { color: var(--laiton-clair); animation: nouveau .8s ease both; }
+.etoiles .pleine:nth-child(2) { animation-delay: .25s; } .etoiles .pleine:nth-child(3) { animation-delay: .5s; }
+.rang { margin: 8px 0 2px; font-family: var(--titre); font-style: italic; font-weight: 500; font-size: 1.4rem; color: var(--laiton-clair); }
+.exploit { margin: 0 0 14px; font-size: .92rem; font-weight: 700; color: var(--parchemin); }
+.bilan { display: grid; grid-template-columns: 1fr auto; margin: 0 0 16px; border-top: 1px solid rgba(108, 127, 184, .5); }
+.bilan dt, .bilan dd { margin: 0; padding: 7px 0; border-bottom: 1px solid rgba(108, 127, 184, .5); }
+.bilan dt { align-self: stretch; display: flex; align-items: center; font-size: .7rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--etoile-claire); }
+.bilan dd { text-align: right; font-family: var(--titre); font-weight: 700; font-size: 1.08rem; color: var(--parchemin); font-variant-numeric: tabular-nums; }
+.suite { margin: 0 0 18px; padding: 3px 0 3px 14px; border-left: 3px solid var(--laiton); font-size: .9rem; font-weight: 700; line-height: 1.4; color: var(--laiton-clair); }
+.boutons-titre { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.boutons-titre .bouton.principal { width: min(100%, 340px); filter: drop-shadow(0 4px 0 rgba(4, 8, 22, .6)); }
+@keyframes nouveau { 0% { transform: scale(.4); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+/* Le bilan arrive en file, une ligne toutes les 300 ms ; ce qu'il reste à conquérir vient en dernier. */
+.contenu-fin.file > * { animation: file .4s cubic-bezier(.3, 1.4, .5, 1) both; animation-delay: calc(var(--rang, 0) * .3s); }
+.contenu-fin.file > :nth-child(2) { --rang: 1; } .contenu-fin.file > :nth-child(3) { --rang: 2; } .contenu-fin.file > :nth-child(4) { --rang: 3; }
+.contenu-fin.file > :nth-child(5) { --rang: 4; } .contenu-fin.file > :nth-child(6) { --rang: 5; } .contenu-fin.file > :nth-child(7) { --rang: 6; }
+.contenu-fin.file > .boutons-titre { animation: none; }
+@keyframes file { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+html.sobre .contenu-fin.file > * { animation-delay: 0s !important; }
+@media (max-height: 700px) {
+  .contenu-fin { padding-top: 16px; }
+  .oculaire { width: 84px; height: 84px; }
+  .recit { margin: 12px 0; font-size: .94rem; line-height: 1.42; }
+}
+
+/* ─── Panneaux : un tympan gravé, à double filet ─── */
+.modale { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 14px; background: rgba(5, 9, 24, .86); animation: apparait .2s ease; }
+body > .modale { position: fixed; }
+@keyframes apparait { from { opacity: 0; } }
+.panneau { width: min(100%, 500px); max-height: calc(100% - 10px); overflow: hidden auto; padding: 18px 16px 20px; background: var(--plaque); border: 1px solid var(--laiton); outline: 1px solid rgba(198, 162, 74, .45); outline-offset: -6px; box-shadow: 0 8px 0 rgba(3, 6, 16, .6); }
+.entete-panneau { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; padding-bottom: 14px; color: var(--laiton); background: var(--echelle); }
+.entete-panneau h2 { margin: 0; font-family: var(--titre); font-weight: 700; font-size: 1.45rem; line-height: 1.1; color: var(--parchemin); }
+.grande-icone { width: 140px; height: 140px; padding: 12px; clip-path: var(--pans); background: linear-gradient(#1b2957, var(--nuit)); }
+.toast { position: fixed; left: 50%; bottom: calc(150px + var(--bas)); z-index: 50; transform: translateX(-50%); width: max-content; max-width: 90%; padding: 12px 16px; background: var(--nuit); border: 1px solid var(--laiton); border-left-width: 4px; color: var(--parchemin); font-size: .9rem; box-shadow: 0 5px 0 rgba(3, 6, 16, .6); transition: opacity .5s; }
+.toast.part { opacity: 0; }
+
+@media (min-width: 700px) {
+  body { background: #070c1e; }
+  .ecran { border-left: 1px solid rgba(198, 162, 74, .3); border-right: 1px solid rgba(198, 162, 74, .3); }
+}
