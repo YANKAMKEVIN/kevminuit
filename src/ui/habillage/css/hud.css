@@ -59,3 +59,6 @@
 .detail-objet.visible { display: flex; }
 .detail-objet .nom { font-family: var(--titre); font-weight: 700; font-size: 1rem; color: var(--parchemin); white-space: nowrap; }
 .detail-objet .aide { flex: 1; font-size: .7rem; line-height: 1.25; color: var(--etoile-claire); }
+
+/* ESSAI CI (bissection) : neutralise tout clip-path CSS hors dessins SVG. */
+*:not(svg *), *:not(svg *)::before, *:not(svg *)::after { clip-path: none !important; }

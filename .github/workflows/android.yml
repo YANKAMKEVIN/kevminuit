@@ -114,7 +114,7 @@ jobs:
           # (swiftshader_indirect), l'émulateur s'arrêtait net, sans trace, au premier dessin d'un
           # nouvel écran de l'habillage « astrolabe » (5 passages sur 5, à des écrans différents),
           # alors que le même jeu n'y fait rien d'inhabituel dans Chromium avec SwiftShader.
-          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: npm run mobile:test -- kevminuit-debug.apk
       # Recopié au fil du parcours : reste lisible même si l'émulateur s'est figé ou arrêté.
       - name: Fin du journal Android (si le parcours échoue)
