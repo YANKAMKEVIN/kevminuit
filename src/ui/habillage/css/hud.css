@@ -1,0 +1,61 @@
+/* ─── HUD : un limbe gradué en haut, la constellation des salles, des poches à pans coupés ─── */
+.barre { position: relative; display: flex; align-items: center; gap: 8px; padding: calc(8px + var(--haut)) 10px 16px; background: var(--nuit); z-index: 3; }
+.centre-barre { flex: 1; min-width: 0; }
+.titre-salle { display: flex; flex-direction: column; gap: 2px; line-height: 1.1; }
+.titre-salle strong { font-family: var(--titre); font-size: 1.1rem; line-height: 1.05; color: var(--parchemin); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.titre-salle small { font-size: .66rem; color: var(--etoile-claire); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* L'avancement se lit sur l'échelle du limbe : traits de laiton jusqu'à l'index. */
+.jauge { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; color: var(--etoile); background: var(--echelle); border-bottom: 1px solid currentColor; }
+.jauge-remplie { position: relative; display: block; height: 100%; width: 0; min-width: 7px; color: var(--laiton-clair); background: var(--echelle); border-bottom: 2px solid currentColor; transition: width .6s; }
+.jauge-remplie::after { content: ''; position: absolute; right: -6px; bottom: 0; border: 6px solid transparent; border-top-width: 0; border-bottom: 9px solid var(--parchemin); }
+/* L'heure : l'alidade du petit cadran monte vers minuit. */
+.horloge { flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; font-family: var(--titre); font-weight: 700; font-size: .78rem; color: var(--parchemin); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cadran-heure { display: block; width: 32px; height: 32px; }
+.cadran-alidade { transition: transform .8s ease; }
+.horloge.tard { color: #f2c77a; animation: pulse 1.2s ease-in-out infinite; }
+.horloge.passe { color: var(--echec); }
+@keyframes pulse { 50% { opacity: .55; } }
+
+.constellation { position: relative; display: flex; height: 58px; background: var(--nuit-profonde); border-bottom: 1px solid rgba(198, 162, 74, .4); z-index: 2; }
+.constellation-traits { position: absolute; inset: 0; pointer-events: none; }
+.constellation-traits svg { display: block; width: 100%; height: 100%; }
+.constellation-traits .relie { stroke: var(--laiton); stroke-width: 1.5; }
+.constellation-traits .a-relier { stroke: var(--etoile); stroke-width: 1; stroke-dasharray: 2 5; }
+.astre { position: relative; flex: 1; min-width: 0; height: 100%; padding: 0; color: var(--laiton-clair); }
+.astre svg { position: absolute; left: 50%; top: calc(var(--y) * 100%); width: 24px; height: 24px; transform: translate(-50%, -50%); fill: currentColor; transition: width .2s, height .2s; }
+.astre-halo { fill: var(--nuit-profonde); }
+.astre-vide { fill: var(--nuit-profonde); stroke: var(--etoile); stroke-width: 1.5; }
+.astre-nom { position: absolute; left: 0; right: 0; top: calc(var(--y) * 100% + 13px); font-size: .6rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; text-align: center; color: var(--etoile-claire); }
+.astre.actif { color: var(--parchemin); }
+.astre.actif svg { width: 34px; height: 34px; }
+.astre.actif .astre-halo { stroke: var(--laiton); stroke-width: .8; }
+.astre.actif .astre-nom { top: calc(var(--y) * 100% + 15px); color: var(--laiton-clair); }
+.astre:focus-visible { outline-offset: -3px; }
+
+/* Le récit : un bandeau gravé qui monte du bord de la scène, sous une échelle de laiton. */
+.narration { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; padding: 20px 18px 14px 46px; color: var(--laiton);
+  background: var(--echelle), rgba(14, 24, 54, .97); background-position: 0 0, 0 0, 0 0; opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .25s, transform .25s; }
+.narration::before { content: '✦'; position: absolute; left: 18px; top: 19px; font-size: 1rem; color: var(--laiton-clair); }
+.narration.visible { opacity: 1; transform: none; }
+.narration p { margin: 0; font-family: var(--titre); font-weight: 500; font-size: 1.02rem; line-height: 1.42; color: var(--parchemin); }
+.narration p + p { margin-top: 6px; }
+/* Le récit d'ouverture descend du haut de la scène : il ne cache ni la lettre ni la main. */
+.narration.ouverture { bottom: auto; top: 0; padding: 14px 18px 20px 46px; background-position: 0 100%, 0 100%, 0 0; }
+.narration.ouverture::before { top: 13px; }
+.narration.ton-succes::before { color: var(--succes); }
+.narration.ton-echec::before { content: '✕'; color: var(--echec); }
+
+.pied { position: relative; padding: 16px 10px calc(10px + var(--bas)); color: var(--laiton); background: var(--echelle), var(--nuit); background-position: 0 0, 0 0, 0 0; z-index: 3; }
+.inventaire { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; min-height: 64px; align-items: center; }
+.inventaire .vide { margin: 0; font-family: var(--titre); font-style: italic; font-weight: 500; font-size: .95rem; color: var(--etoile-claire); }
+.objet { position: relative; isolation: isolate; flex: none; width: 60px; height: 60px; padding: 8px; clip-path: var(--pans); background: var(--etoile); transition: transform .15s, background .15s; }
+.objet::before { content: ''; position: absolute; inset: 1.5px; z-index: -1; clip-path: var(--pans); background: linear-gradient(#1b2957, var(--plaque)); }
+.objet svg { width: 100%; height: 100%; }
+.objet.choisi { background: var(--laiton-clair); transform: translateY(-4px); }
+.objet.choisi::before { inset: 2.5px; background: #26366e; }
+.objet:focus-visible { outline: none; background: var(--parchemin); }
+.objet.nouveau { animation: nouveau 1s ease; }
+.detail-objet { display: none; align-items: center; gap: 8px; padding: 0 2px 8px; }
+.detail-objet.visible { display: flex; }
+.detail-objet .nom { font-family: var(--titre); font-weight: 700; font-size: 1rem; color: var(--parchemin); white-space: nowrap; }
+.detail-objet .aide { flex: 1; font-size: .7rem; line-height: 1.25; color: var(--etoile-claire); }

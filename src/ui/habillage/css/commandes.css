@@ -1,0 +1,69 @@
+/* ─── Commandes : tout est en laiton gravé, rien n'est une pastille ───
+   .bouton.principal  l'alidade, règle de visée pointée aux deux bouts, avec ses pinnules ;
+   .bouton            la réglette : un mot gravé au-dessus d'une échelle graduée ;
+   .icone-bouton      la plaquette à pans coupés ; .mini la même, en petit. */
+:root {
+  --pans: polygon(11px 0, calc(100% - 11px) 0, 100% 11px, 100% calc(100% - 11px), calc(100% - 11px) 100%, 11px 100%, 0 calc(100% - 11px), 0 11px);
+  --echelle: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 40px) 0 100% / 100% 8px no-repeat, repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 8px) 0 100% / 100% 4px no-repeat;
+}
+
+.bouton {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-height: 48px; padding: 8px 18px 15px;
+  font-family: var(--titre); font-size: .84rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--laiton-clair); background: var(--echelle); transition: color .15s, transform .12s;
+}
+.bouton:active { color: var(--parchemin); transform: translateY(1px); }
+.bouton.danger { color: var(--echec); }
+.bouton.discret { background: none; }
+
+.bouton.principal {
+  width: 100%; min-height: 58px; padding: 6px 46px; white-space: nowrap;
+  clip-path: polygon(0 50%, 22px 0, calc(100% - 22px) 0, 100% 50%, calc(100% - 22px) 100%, 22px 100%);
+  /* Pinnules (les deux fentes de visée) puis le laiton brossé. */
+  background:
+    linear-gradient(var(--gravure), var(--gravure)) 36px 50% / 2px 56% no-repeat,
+    linear-gradient(var(--gravure), var(--gravure)) calc(100% - 36px) 50% / 2px 56% no-repeat,
+    linear-gradient(rgba(23, 18, 4, .55), rgba(23, 18, 4, .55)) 12px 50% / 22px 1px no-repeat,
+    linear-gradient(rgba(23, 18, 4, .55), rgba(23, 18, 4, .55)) calc(100% - 12px) 50% / 22px 1px no-repeat,
+    linear-gradient(180deg, #f0dda0 0, #d9ba62 16%, var(--laiton) 56%, #9a7a2e 100%);
+  color: var(--gravure); font-size: clamp(.86rem, 4.2vw, 1.05rem); line-height: 1.1; letter-spacing: .12em; text-shadow: 0 1px 0 rgba(255, 240, 190, .55);
+}
+.bouton.principal small { font-family: var(--sans); font-size: .68rem; font-weight: 700; letter-spacing: .04em; text-transform: none; color: #33260a; text-shadow: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.bouton.principal.grand { min-height: 60px; font-size: 1.22rem; letter-spacing: .18em; }
+.bouton.principal.long, .bouton.principal.grand.long { padding-inline: 40px; font-size: clamp(.74rem, 3.6vw, .98rem); letter-spacing: .06em; }
+.bouton.principal:active { color: var(--gravure); transform: rotate(-1.5deg) scale(.985); }
+.bouton.principal:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--nuit); }
+
+.icone-bouton, .fermer {
+  flex: none; width: 48px; height: 48px; display: grid; place-items: center; clip-path: var(--pans);
+  background: linear-gradient(160deg, var(--laiton-clair), var(--laiton) 50%, #a5832f); color: var(--gravure);
+  font-family: var(--titre); font-weight: 700; font-size: 1.25rem; line-height: 1; transition: transform .12s;
+}
+.icone-bouton.indice { font-size: 1.5rem; }
+.fermer { font-family: var(--sans); font-size: 1.9rem; font-weight: 400; }
+.icone-bouton:active, .fermer:active { transform: scale(.94); }
+.icone-bouton:focus-visible, .fermer:focus-visible, .mini:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--nuit); }
+
+.mini {
+  min-height: 44px; padding: 0 16px; clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
+  background: var(--laiton); color: var(--gravure); font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+}
+.petit { margin: 0; font-size: .8rem; color: var(--etoile-claire); text-align: center; }
+
+/* Réglages : un curseur carré qui glisse sur une réglette graduée. */
+.reglages { display: flex; flex-direction: column; }
+.reglage { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 60px; padding: 9px 2px; border-bottom: 1px solid rgba(108, 127, 184, .35); }
+.reglage span { display: flex; flex-direction: column; gap: 2px; }
+.reglage strong { font-family: var(--titre); font-size: 1.02rem; color: var(--parchemin); }
+.reglage small { color: var(--etoile-claire); font-size: .78rem; }
+.reglage input {
+  appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 60px; height: 34px; margin: 0; cursor: pointer; color: var(--etoile);
+  border: 1px solid currentColor; transition: color .2s;
+  background: linear-gradient(currentColor, currentColor) 50% 50% / calc(100% - 14px) 1px no-repeat, repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 9px) 7px 50% / calc(100% - 13px) 11px no-repeat, var(--nuit-profonde);
+}
+.reglage input::after { content: ''; position: absolute; left: 3px; top: 3px; width: 22px; height: 26px; background: var(--etoile-claire); clip-path: polygon(0 0, 100% 0, 100% 68%, 50% 100%, 0 68%); transition: transform .2s, background .2s; }
+.reglage input:checked { color: var(--laiton); }
+.reglage input:checked::after { transform: translateX(30px); background: var(--laiton-clair); }
+.reglage input:focus-visible { outline: 2px solid var(--parchemin); outline-offset: 3px; }
+.reglages .bouton.danger { margin-top: 16px; }

@@ -1,0 +1,37 @@
+/* ─── L'astrolabe : menu circulaire gravé (titre, pause) ───
+   --d est le diamètre du disque ; tout le reste en découle. */
+.astrolabe { --d: clamp(248px, min(100vw - 96px, 100dvh - 250px), 320px); position: relative; width: var(--d); height: var(--d); margin: calc(var(--d) * .19) auto 0; flex: none; }
+.astrolabe-suspension { position: absolute; left: 50%; bottom: calc(100% - var(--d) * .03); width: calc(var(--d) * .4); transform: translateX(-50%); }
+.astrolabe-suspension svg, .astrolabe-fond svg, .astrolabe-tourne svg { display: block; width: 100%; height: 100%; }
+.astrolabe-disque { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 7px 0 rgba(4, 8, 22, .6); }
+.astrolabe-fond { position: absolute; inset: 0; }
+.astrolabe-heures { font-family: var(--titre); font-weight: 700; font-size: 6.4px; }
+/* Le ciel : demi-disque haut, où tourne l'araignée. */
+.astrolabe-ciel { position: absolute; left: 8%; right: 8%; top: 8%; height: 42%; overflow: hidden; border-radius: calc(var(--d) * .42) calc(var(--d) * .42) 0 0; pointer-events: none; }
+.astrolabe-tourne { width: 100%; aspect-ratio: 1; animation: voute 240s linear infinite; will-change: transform; }
+@keyframes voute { to { transform: rotate(360deg); } }
+/* L'alidade traverse le disque d'un bord du limbe à l'autre. */
+.astrolabe-visee { position: absolute; left: 1.5%; right: 1.5%; top: 50%; z-index: 2; transform: translateY(-50%); filter: drop-shadow(0 4px 0 rgba(8, 12, 30, .6)); }
+/* Le dos : les commandes secondaires gravées dans le laiton. */
+.astrolabe .bouton.principal.grand { font-size: min(1.22rem, calc(var(--d) * .06)); }
+.astrolabe .bouton.principal.grand.long { font-size: min(.98rem, calc(var(--d) * .044)); }
+.astrolabe-dos { position: absolute; left: 8%; right: 8%; top: 50%; height: 42%; display: flex; overflow: hidden; border-radius: 0 0 calc(var(--d) * .42) calc(var(--d) * .42); }
+.gravure {
+  flex: 1; min-width: 0; min-height: 48px; padding: 32px 8px 16%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-family: var(--titre); font-size: .8rem; font-weight: 700; line-height: 1.25; letter-spacing: .15em; text-transform: uppercase; text-align: center;
+  color: var(--gravure); text-shadow: 0 1px 0 rgba(255, 236, 170, .4); transition: background .15s;
+}
+.gravure::before { content: '✦'; font-size: .7rem; letter-spacing: 0; opacity: .75; }
+.gravure:active { background: rgba(23, 18, 4, .16); }
+.gravure:focus-visible { outline: 2px solid var(--gravure); outline-offset: -10px; }
+.astrolabe-dos.double .gravure { font-size: .7rem; letter-spacing: .12em; }
+.astrolabe-dos.double .gravure:first-child { padding-left: 13%; padding-right: 2px; }
+.astrolabe-dos.double .gravure:last-child { padding-right: 13%; padding-left: 2px; border-left: 1px solid rgba(23, 18, 4, .45); }
+.astrolabe-dos.double .gravure span { max-width: 6.2em; }
+
+.menu-jeu { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 2px 0 4px; }
+@media (max-height: 520px) {
+  .menu-jeu { gap: 8px; }
+  .menu-jeu .astrolabe { margin-top: 0; }
+  .menu-jeu .astrolabe-suspension { display: none; }
+}
