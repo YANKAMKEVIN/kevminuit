@@ -116,7 +116,10 @@ jobs:
         if: failure()
         run: |
           free -m
-          sudo dmesg -T | grep -iE "out of memory|oom-kill|killed process|segfault|general protection|qemu|kvm" | tail -40 || true
+          echo "--- émulateur encore en vie ?"; pgrep -fa "qemu-system|crashpad" || echo "aucun processus d'émulateur"
+          echo "--- plantages enregistrés par l'émulateur"; ls -laR /tmp/android-runner 2>/dev/null | head -40 || true
+          echo "--- noyau de la machine hôte"; sudo dmesg -T | tail -25 || true
+          echo "--- dernières lignes du journal Android avant l'arrêt"; tail -n 220 tests/e2e/out/android-logcat-direct.txt 2>/dev/null | cut -c1-400 || true
       - name: Captures et journal
         if: always()
         uses: actions/upload-artifact@v4
