@@ -6,12 +6,22 @@
 .astrolabe-disque { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 7px 0 rgba(4, 8, 22, .6); }
 .astrolabe-fond { position: absolute; inset: 0; }
 .astrolabe-heures { font-family: var(--titre); font-weight: 700; font-size: 6.4px; }
-/* Le ciel : demi-disque haut, où tourne l'araignée. */
-.astrolabe-ciel { position: absolute; left: 8%; right: 8%; top: 8%; height: 42%; overflow: hidden; border-radius: calc(var(--d) * .42) calc(var(--d) * .42) 0 0; pointer-events: none; }
-.astrolabe-tourne { width: 100%; aspect-ratio: 1; animation: voute 240s linear infinite; will-change: transform; }
+/* Le ciel : demi-disque haut, où tourne l'araignée.
+   Sobriété de rendu (la WebView d'Android dessine tout, parfois sans carte graphique) :
+   - le ciel coupe à angle droit, sans arrondi : un arrondi autour d'un calque qui tourne force un
+     masque recalculé à chaque image ; l'araignée est déjà détourée en disque (clip-path, dessiné
+     une seule fois), et sa moitié basse est coupée par le bas, rectiligne, du ciel ;
+   - la voûte avance par crans d'un quart de degré (six par seconde) : même mouvement à l'œil,
+     mais l'écran n'est recomposé qu'à chaque cran, pas soixante fois par seconde. */
+.astrolabe-ciel { position: absolute; left: 8%; right: 8%; top: 8%; height: 42%; overflow: hidden; pointer-events: none; }
+.astrolabe-tourne { width: 100%; aspect-ratio: 1; animation: voute 240s steps(1440) infinite; }
+.astrolabe-tourne svg { clip-path: circle(50%); }
 @keyframes voute { to { transform: rotate(360deg); } }
-/* L'alidade traverse le disque d'un bord du limbe à l'autre. */
-.astrolabe-visee { position: absolute; left: 1.5%; right: 1.5%; top: 50%; z-index: 2; transform: translateY(-50%); filter: drop-shadow(0 4px 0 rgba(8, 12, 30, .6)); }
+/* L'alidade traverse le disque d'un bord du limbe à l'autre. Son ombre portée est une copie sombre de sa découpe, décalée de 4 px : pas de filtre, qui
+   ferait redessiner l'alidade hors écran à chaque image où la voûte avance dessous. */
+.astrolabe-visee { position: absolute; left: 1.5%; right: 1.5%; top: 50%; z-index: 2; transform: translateY(-50%); }
+.astrolabe-visee::before { content: ''; position: absolute; inset: 4px 0 -4px; clip-path: polygon(0 50%, 22px 0, calc(100% - 22px) 0, 100% 50%, calc(100% - 22px) 100%, 22px 100%); background: rgba(8, 12, 30, .6); }
+.astrolabe-visee > .bouton { position: relative; }
 /* Le dos : les commandes secondaires gravées dans le laiton. */
 .astrolabe .bouton.principal.grand { font-size: min(1.22rem, calc(var(--d) * .06)); }
 .astrolabe .bouton.principal.grand.long { font-size: min(.98rem, calc(var(--d) * .044)); }

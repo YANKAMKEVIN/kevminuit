@@ -149,6 +149,17 @@ describe('feuilles de style de l’habillage', () => {
     expect(toutLeCss).toMatch(/html\.sobre \*/);
   });
 
+  it('les menus restent légers à dessiner : mouvements continus par crans, ni filtre ni masque arrondi sur l’astrolabe', () => {
+    // Sans carte graphique (émulateur Android de la CI, petits téléphones), une voûte qui tourne à
+    // chaque image sous un masque arrondi, une alidade à ombre filtrée et une comète qui fait
+    // repeindre toute la carte coûtent un rendu complet soixante fois par seconde.
+    const a = css('astrolabe.css');
+    expect(a).toMatch(/\.astrolabe-tourne \{[^}]*animation: voute \d+s steps\(\d+\) infinite/);
+    expect(css('menus.css')).toMatch(/\.comete-titre \{[^}]*animation: comete \d+s steps\(\d+\)/);
+    expect(a).not.toMatch(/\.astrolabe-ciel \{[^}]*border-radius/);
+    expect(a).not.toMatch(/filter:|will-change/);
+  });
+
   it('le focus reste visible sur les pièces découpées', () => {
     const c = css('commandes.css');
     expect(c).toMatch(/\.bouton\.principal:focus-visible \{[^}]*box-shadow: inset/);
