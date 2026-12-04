@@ -8,9 +8,8 @@
 .astrolabe-heures { font-family: var(--titre); font-weight: 700; font-size: 6.4px; }
 /* Le ciel : demi-disque haut, où tourne l'araignée.
    Sobriété de rendu (la WebView d'Android dessine tout, parfois sans carte graphique) :
-   - la voûte tourne à l'intérieur de son dessin SVG (groupe .voute), jamais comme un calque
-     HTML pivoté : sur l'émulateur Android de la CI, un calque pivoté en continu faisait tomber
-     l'émulateur au passage d'un écran à l'autre ;
+   - la voûte tourne à l'intérieur de son dessin SVG (groupe .voute), comme les rouages des
+     scènes, et non comme un calque HTML pivoté que la WebView recompose à part ;
    - elle avance par crans d'un quart de degré (six par seconde) : même mouvement à l'œil, mais
      un seul petit dessin refait à chaque cran, pas soixante fois par seconde ;
    - le ciel coupe à angle droit, sans masque arrondi : l'araignée est déjà détourée en disque

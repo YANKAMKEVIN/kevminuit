@@ -150,9 +150,9 @@ describe('feuilles de style de l’habillage', () => {
   });
 
   it('les menus restent légers à dessiner : mouvements continus par crans, ni filtre ni masque arrondi sur l’astrolabe', () => {
-    // Sans carte graphique (émulateur Android de la CI, petits téléphones) : un calque HTML pivoté
-    // en continu faisait tomber l'émulateur ; masque arrondi, ombre filtrée et comète repeinte à
-    // chaque image coûtaient un rendu complet soixante fois par seconde.
+    // Sans carte graphique (émulateur Android de la CI, petits téléphones), un calque pivoté sous
+    // un masque arrondi, une ombre filtrée et une comète repeinte à chaque image coûtaient un
+    // rendu complet soixante fois par seconde.
     const a = css('astrolabe.css');
     // La voûte tourne dans son dessin SVG : aucun calque HTML pivoté.
     expect(a).toMatch(/\.astrolabe-tourne \.voute \{[^}]*animation: voute \d+s steps\(\d+\) infinite/);

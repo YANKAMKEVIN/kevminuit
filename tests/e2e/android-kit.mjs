@@ -49,13 +49,13 @@ export const ouSinon = (promesse, ms, defaut) => Promise.race([Promise.resolve(p
 /** L'appareil répond-il encore à adb ? (Un émulateur figé ou arrêté ne répond plus.) */
 export const appareilRepond = async () => (await ouSinon(sh('echo vivant'), 8000, '')).includes('vivant');
 
-// Journal de l'appareil recopié au fil de l'eau sur la machine : si l'émulateur se fige ou
-// s'arrête en plein parcours, `logcat -d` ne répond plus et ce fichier est la seule trace.
+// Journal de l'appareil (noyau compris) recopié au fil de l'eau sur la machine : si l'émulateur
+// se fige ou s'arrête en plein parcours, `logcat -d` ne répond plus et ce fichier est la seule trace.
 let journal = null;
 function suivreJournal() {
   try {
     const adb = process.env.ANDROID_HOME ? `${process.env.ANDROID_HOME}/platform-tools/adb` : 'adb';
-    journal = spawn(adb, ['-s', device.serial(), 'logcat', '-v', 'time'], { stdio: ['ignore', 'pipe', 'ignore'] });
+    journal = spawn(adb, ['-s', device.serial(), 'logcat', '-b', 'main,system,crash,kernel', '-v', 'time'], { stdio: ['ignore', 'pipe', 'ignore'] });
     journal.on('error', () => (journal = null)); // adb introuvable : on s'en passe
     journal.stdout.pipe(createWriteStream(`${OUT}/android-logcat-direct.txt`));
   } catch {
