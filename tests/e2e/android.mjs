@@ -1,6 +1,6 @@
 /**
  * Parcours complet de l'appli Android de KEVMINUIT sur un vrai Android (émulateur de la CI ou
- * téléphone branché en USB) : installation, démarrage, affiche et polices embarquées, pont natif,
+ * téléphone branché en USB) : installation, démarrage, carte du ciel, astrolabe et polices embarquées, pont natif,
  * réglages et introduction au doigt, premières énigmes résolues au doigt (lettre, tiroir à code,
  * pendule), bouton retour (panneaux, pause, titre), arrière-plan (horloge du récit arrêtée,
  * partie sauvegardée), paysage, cadence d'images, retour au titre puis sortie de l'appli.
@@ -8,7 +8,7 @@
  * Lancer : npm run mobile:test -- [chemin/vers/app.apk]
  * (APK de debug par défaut : il autorise l'inspection de la WebView par adb)
  */
-import { back, check, diag, finish, homeAndBack, inForeground, launch, measureFps, MIN_FPS, rotate, sh, shot, sleep, tapOn, until, VERSION } from './android-kit.mjs';
+import { appareilRepond, back, check, diag, finish, homeAndBack, inForeground, launch, measureFps, MIN_FPS, ouSinon, rotate, sh, shot, sleep, tapOn, until, VERSION } from './android-kit.mjs';
 
 const APK = process.argv[2] || 'android/app/build/outputs/apk/debug/app-debug.apk';
 const ecran = (page) => page.evaluate(() => window.__kevminuit.ecran());
@@ -19,14 +19,24 @@ let error = null;
 try {
   const t0 = Date.now();
   const page = await launch(APK);
-  await until(page, 'le jeu démarre', () => window.__kevminuit?.ecran() === 'titre' && !!document.querySelector('[data-test=nouvelle]'), 30000);
+  if (!(await until(page, 'le jeu démarre', () => window.__kevminuit?.ecran() === 'titre' && !!document.querySelector('[data-test=nouvelle]'), 30000))) {
+    // Sans écran titre, rien de la suite n'a de sens : on dit ce qui ne répond pas, et on s'arrête.
+    const vivant = await appareilRepond();
+    const vu = vivant ? await ouSinon(page.evaluate(() => `page ${document.readyState}, jeu ${window.__kevminuit ? `chargé (écran « ${window.__kevminuit.ecran()} »)` : 'non chargé'}, bouton ${document.querySelector('[data-test=nouvelle]') ? 'présent' : 'absent'}`), 8000, 'la page ne répond pas (WebView figée)') : "l'appareil ne répond plus à adb (émulateur figé ou arrêté)";
+    throw new Error(`écran titre jamais affiché : ${vu}`);
+  }
   check(true, `appli ouverte et écran titre affiché en ${((Date.now() - t0) / 1000).toFixed(1)} s`);
-  check(await page.evaluate(() => !!document.querySelector('.fond-affiche svg')), 'affiche du titre dessinée');
+  // Le titre est une carte du ciel sur laquelle est posé l'astrolabe ; son alidade (« Viser ») est à l'écran.
+  const titre = await page.evaluate(() => {
+    const b = document.querySelector('[data-test=nouvelle]').getBoundingClientRect();
+    return { carte: !!document.querySelector('.ecran-titre .fond-carte svg'), astrolabe: !!document.querySelector('.ecran-titre .astrolabe-disque svg'), alidade: b.width > 0 && b.left >= 0 && b.right <= innerWidth + 1 && b.top >= 0 && b.bottom <= innerHeight + 1 };
+  });
+  check(titre.carte && titre.astrolabe && titre.alidade, `carte du ciel et astrolabe du titre dessinés, alidade à l'écran (${JSON.stringify(titre)})`);
   // Charge les polices depuis les fichiers de l'appli (elles ne sont lues qu'à leur premier usage).
-  await page.evaluate(() => Promise.all([document.fonts.load('700 20px "Cormorant Garamond"'), document.fonts.load('20px "Nunito Sans"')]).then(() => document.fonts.ready)).catch(() => {});
+  await page.evaluate(() => Promise.all([document.fonts.load('700 20px "Bodoni Moda"'), document.fonts.load('700 20px "Cormorant Garamond"'), document.fonts.load('20px "Nunito Sans"')]).then(() => document.fonts.ready)).catch(() => {});
   check(
-    await page.evaluate(() => ['Cormorant Garamond', 'Nunito Sans'].every((n) => [...document.fonts].some((f) => f.family.replace(/"/g, '') === n && f.status === 'loaded'))),
-    'polices embarquées chargées (hors ligne)',
+    await page.evaluate(() => ['Bodoni Moda', 'Cormorant Garamond', 'Nunito Sans'].every((n) => [...document.fonts].some((f) => f.family.replace(/"/g, '') === n && f.status === 'loaded'))),
+    'polices embarquées chargées (hors ligne) : Bodoni Moda, Cormorant Garamond, Nunito Sans',
   );
   check(await page.evaluate(() => window.Capacitor?.isNativePlatform() && document.documentElement.classList.contains('natif')), 'pont natif Capacitor actif');
   check((await sh('logcat -d -s Capacitor/Console:*')).includes(`KEVMINUIT natif prêt v${VERSION}`), `plugin App branché (journal : « natif prêt v${VERSION} »)`);
@@ -41,7 +51,7 @@ try {
   if (await until(page, 'retour dans les réglages : panneau fermé', () => !document.querySelector('.modale') && window.__kevminuit.ecran() === 'titre', 8000)) check(true, 'retour dans les réglages : panneau fermé, titre toujours là');
   else await diag('retour dans les réglages');
 
-  // « Jouer » ouvre tout de suite le cabinet : pas d'introduction à passer, une main montre la lettre.
+  // « Viser » (l'alidade de l'astrolabe) ouvre tout de suite le cabinet : pas d'introduction à passer, une main montre la lettre.
   await tapOn(page, '[data-test=nouvelle]');
   if (!(await until(page, 'la partie commence', () => window.__kevminuit.ecran() === 'jeu' && !!document.querySelector('[data-zone=lettre]'), 15000))) throw new Error('la partie n’a pas commencé');
   const guide = await page.evaluate(() => ({ main: !!document.querySelector('.main-guide'), recit: document.querySelector('.narration.visible')?.textContent ?? '' }));
