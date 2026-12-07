@@ -108,11 +108,11 @@ jobs:
           arch: x86_64
           profile: pixel_7
           cores: 4
-          # Mémoire large (comme Kevrage et Kevmarée) : à 4 Go avec SwiftShader hôte,
-          # l'émulateur s'arrêtait en plein parcours (« Device is closed »).
+          # Mémoire large et ANGLE sur SwiftShader (comme Kevmarée) : avec « swiftshader_indirect »,
+          # l'émulateur s'arrêtait en plein parcours (« Device is closed »), même à 6 Go.
           ram-size: 6144M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
           script: npm run mobile:test -- kevminuit-debug.apk
       # Recopié au fil du parcours : reste lisible même si l'émulateur s'est figé ou arrêté.
       - name: Fin du journal Android (si le parcours échoue)
