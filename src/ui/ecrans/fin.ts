@@ -1,6 +1,8 @@
 import type { Bilan } from '../../core/score';
 import { afficheTitre } from '../art/titre';
 import { h } from '../dom';
+import { carteCiel } from '../habillage/carte-ciel';
+import { alidade } from '../habillage/menu-astrolabe';
 
 export function ecranFin(b: Bilan, o: { rejouer: () => void; titre: () => void }): HTMLElement {
   const recit = b.comete
@@ -9,14 +11,20 @@ export function ecranFin(b: Bilan, o: { rejouer: () => void; titre: () => void }
   return h(
     'div.ecran.ecran-fin',
     {},
-    h('div.fond-affiche', { html: afficheTitre(b.comete) }),
+    h('div.fond-carte', { html: carteCiel({ comete: false, figures: false }) }),
+    h('div.filet-carte', { 'aria-hidden': 'true' }),
     h(
       'div.contenu-fin.file',
       { 'data-test': 'fin' },
-      h('p.surtitre', {}, b.comete ? 'La comète de minuit' : 'Après minuit'),
-      h('h1', {}, 'La coupole est ouverte'),
+      h(
+        'header.entete-fin',
+        {},
+        h('div', {}, h('p.surtitre', {}, b.comete ? 'La comète de minuit' : 'Après minuit'), h('h1', {}, 'La coupole est ouverte')),
+        // L'observatoire peint, vu dans l'oculaire du télescope.
+        h('div.oculaire', { 'aria-hidden': 'true', html: afficheTitre(b.comete) }),
+      ),
       h('p.recit', {}, recit),
-      h('div.etoiles', { 'aria-label': `${b.etoiles} étoiles sur 3` }, ...[1, 2, 3].map((k) => h('span' + (k <= b.etoiles ? '.pleine' : ''), {}, '★'))),
+      h('div.etoiles', { role: 'img', 'aria-label': `${b.etoiles} étoiles sur 3` }, ...[1, 2, 3].map((k) => h('span' + (k <= b.etoiles ? '.pleine' : ''), {}, k <= b.etoiles ? '✦' : '·'))),
       h('p.rang', {}, b.titre),
       h('p.exploit', {}, b.exploit),
       h(
@@ -30,7 +38,7 @@ export function ecranFin(b: Bilan, o: { rejouer: () => void; titre: () => void }
         h('dd', {}, String(b.essaisRates)),
       ),
       h('p.suite', {}, b.suite),
-      h('div.boutons-titre', {}, h('button.bouton.principal', { 'data-test': 'rejouer', on: { click: o.rejouer } }, 'Rejouer'), h('button.bouton', { on: { click: o.titre } }, 'Écran titre')),
+      h('div.boutons-titre', {}, alidade({ libelle: 'Viser encore', test: 'rejouer', action: o.rejouer }), h('button.bouton', { type: 'button', on: { click: o.titre } }, 'Écran titre')),
     ),
   );
 }

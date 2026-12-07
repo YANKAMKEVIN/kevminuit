@@ -5,6 +5,12 @@ import '@fontsource/cormorant-garamond/latin-700.css';
 import '@fontsource/nunito-sans/latin-400.css';
 import '@fontsource/nunito-sans/latin-700.css';
 import './styles.css';
+// Habillage « astrolabe et carte du ciel » : police de titre, commandes, menus, HUD.
+import './ui/habillage/css/polices.css';
+import './ui/habillage/css/commandes.css';
+import './ui/habillage/css/astrolabe.css';
+import './ui/habillage/css/menus.css';
+import './ui/habillage/css/hud.css';
 import { App } from './ui/app';
 import { rectZone } from './ui/jeu';
 import { initNatif, isNative } from './native/natif';

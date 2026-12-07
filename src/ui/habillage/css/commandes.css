@@ -1,0 +1,132 @@
+/* ─── Commandes : tout est en laiton gravé, rien n'est une pastille ───
+   .bouton.principal  l'alidade, règle de visée pointée aux deux bouts, avec ses pinnules ;
+   .bouton            la réglette : un mot gravé au-dessus d'une échelle graduée ;
+   .icone-bouton      la plaquette à pans coupés ; .mini la même, en petit.
+   Les découpes (pointes, pans coupés) sont des dégradés à arrêt net ou un dessin SVG dans le
+   bouton, jamais un clip-path CSS ni une image SVG de fond : l'émulateur Android de la CI
+   (SwiftShader) s'arrête net en dessinant un élément HTML détouré. Le liseré de focus (3 px de
+   nuit) est dessiné de même, seulement dans la forme. */
+:root {
+  --echelle: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 40px) 0 100% / 100% 8px no-repeat, repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 8px) 0 100% / 100% 4px no-repeat;
+}
+
+.bouton {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-height: 48px; padding: 8px 18px 15px;
+  font-family: var(--titre); font-size: .84rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--laiton-clair); background: var(--echelle); transition: color .15s, transform .12s;
+}
+.bouton:active { color: var(--parchemin); transform: translateY(1px); }
+.bouton.danger { color: var(--echec); }
+.bouton.discret { background: none; }
+
+.bouton.principal {
+  width: 100%; min-height: 58px; padding: 6px 46px; white-space: nowrap;
+  position: relative; isolation: isolate; background: none;
+  color: var(--gravure); font-size: clamp(.86rem, 4.2vw, 1.05rem); line-height: 1.1; letter-spacing: .12em; text-shadow: 0 1px 0 rgba(255, 240, 190, .55);
+}
+.bouton.principal small { font-family: var(--sans); font-size: .68rem; font-weight: 700; letter-spacing: .04em; text-transform: none; color: #33260a; text-shadow: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.bouton.principal.grand { min-height: 60px; font-size: 1.22rem; letter-spacing: .18em; }
+.bouton.principal.long, .bouton.principal.grand.long { padding-inline: 40px; font-size: clamp(.74rem, 3.6vw, .98rem); letter-spacing: .06em; }
+.bouton.principal:active { color: var(--gravure); transform: rotate(-1.5deg) scale(.985); }
+.bouton.principal:focus-visible { outline: none; }
+/* Le laiton, les pinnules et le liseré de focus sont dessinés par fondAlidade() (habillage/fond-alidade.ts), sous le libellé. */
+.alidade-fond { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.alidade-fond > svg { display: block; width: 100%; height: 100%; }
+.alidade-cadre { display: none; }
+.bouton.principal:focus-visible .alidade-cadre { display: inline; }
+
+.icone-bouton, .fermer {
+  flex: none; width: 48px; height: 48px; display: grid; place-items: center;
+  /* Laiton en biais (160°) sur la plaquette à pans coupés de 11 px : croix en dégradé, coins en biseau. */
+  background:
+    linear-gradient(160deg, #e2c778 calc(50% - 30.76px), #c6a24a 50%, #a5832f calc(50% + 30.76px)) 11px 0 / calc(100% - 22px) 100% no-repeat,
+    linear-gradient(160deg, #e2c778 calc(50% - 30.76px), #c6a24a 50%, #a5832f calc(50% + 30.76px)) 0 11px / 100% calc(100% - 22px) no-repeat,
+    linear-gradient(to bottom right, transparent calc(50% - 0.35px), #dcbf6d calc(50% + 0.35px), #d5b663) 0 0 / 11px 11px no-repeat,
+    linear-gradient(to bottom left, transparent calc(50% - 0.35px), #d0af5b calc(50% + 0.35px), #cdab56) 100% 0 / 11px 11px no-repeat,
+    linear-gradient(to top right, transparent calc(50% - 0.35px), #ba9740 calc(50% + 0.35px), #be9a43) 0 100% / 11px 11px no-repeat,
+    linear-gradient(to top left, transparent calc(50% - 0.35px), #ad8a35 calc(50% + 0.35px), #b4913b) 100% 100% / 11px 11px no-repeat;
+  color: var(--gravure);
+  font-family: var(--titre); font-weight: 700; font-size: 1.25rem; line-height: 1; transition: transform .12s;
+}
+.icone-bouton.indice { font-size: 1.5rem; }
+.fermer { font-family: var(--sans); font-size: 1.9rem; font-weight: 400; }
+.icone-bouton:active, .fermer:active { transform: scale(.94); }
+.icone-bouton:focus-visible, .fermer:focus-visible { outline: none; background:
+    linear-gradient(var(--nuit), var(--nuit)) 11px 0 / calc(100% - 22px) 3px no-repeat,
+    linear-gradient(var(--nuit), var(--nuit)) 11px 100% / calc(100% - 22px) 3px no-repeat,
+    linear-gradient(var(--nuit), var(--nuit)) 0 11px / 3px calc(100% - 22px) no-repeat,
+    linear-gradient(var(--nuit), var(--nuit)) 100% 11px / 3px calc(100% - 22px) no-repeat,
+    linear-gradient(to bottom right, transparent calc(50% - 0.35px), var(--nuit) calc(50% + 0.35px)) 0 8px / 3px 3px no-repeat,
+    linear-gradient(to bottom right, transparent calc(50% - 0.35px), var(--nuit) calc(50% + 0.35px)) 8px 0 / 3px 3px no-repeat,
+    linear-gradient(to bottom left, transparent calc(50% - 0.35px), var(--nuit) calc(50% + 0.35px)) 100% 8px / 3px 3px no-repeat,
+    linear-gradient(to bottom left, transparent calc(50% - 0.35px), var(--nuit) calc(50% + 0.35px)) calc(100% - 8px) 0 / 3px 3px no-repeat,
+    linear-gradient(to top right, transparent calc(50% - 0.35px), var(--nuit) calc(50% + 0.35px)) 0 calc(100% - 8px) / 3px 3px no-repeat,
+    linear-gradient(to top right, transparent calc(50% - 0.35px), var(--nuit) calc(50% + 0.35px)) 8px 100% / 3px 3px no-repeat,
+    linear-gradient(to top left, transparent calc(50% - 0.35px), var(--nuit) calc(50% + 0.35px)) 100% calc(100% - 8px) / 3px 3px no-repeat,
+    linear-gradient(to top left, transparent calc(50% - 0.35px), var(--nuit) calc(50% + 0.35px)) calc(100% - 8px) 100% / 3px 3px no-repeat,
+    linear-gradient(160deg, #e2c778 calc(50% - 30.76px), #c6a24a 50%, #a5832f calc(50% + 30.76px)) 11px 0 / calc(100% - 22px) 100% no-repeat,
+    linear-gradient(160deg, #e2c778 calc(50% - 30.76px), #c6a24a 50%, #a5832f calc(50% + 30.76px)) 0 11px / 100% calc(100% - 22px) no-repeat,
+    linear-gradient(to bottom right, transparent calc(50% - 0.35px), #dcbf6d calc(50% + 0.35px), #d5b663) 0 0 / 11px 11px no-repeat,
+    linear-gradient(to bottom left, transparent calc(50% - 0.35px), #d0af5b calc(50% + 0.35px), #cdab56) 100% 0 / 11px 11px no-repeat,
+    linear-gradient(to top right, transparent calc(50% - 0.35px), #ba9740 calc(50% + 0.35px), #be9a43) 0 100% / 11px 11px no-repeat,
+    linear-gradient(to top left, transparent calc(50% - 0.35px), #ad8a35 calc(50% + 0.35px), #b4913b) 100% 100% / 11px 11px no-repeat;
+}
+
+.mini {
+  min-height: 44px; padding: 0 16px;
+  background:
+    linear-gradient(var(--laiton), var(--laiton)) 8px 0 / calc(100% - 16px) 100% no-repeat,
+    linear-gradient(var(--laiton), var(--laiton)) 0 8px / 100% calc(100% - 16px) no-repeat,
+    linear-gradient(to bottom right, transparent calc(50% - 0.35px), var(--laiton) calc(50% + 0.35px)) 0 0 / 8px 8px no-repeat,
+    linear-gradient(to bottom left, transparent calc(50% - 0.35px), var(--laiton) calc(50% + 0.35px)) 100% 0 / 8px 8px no-repeat,
+    linear-gradient(to top right, transparent calc(50% - 0.35px), var(--laiton) calc(50% + 0.35px)) 0 100% / 8px 8px no-repeat,
+    linear-gradient(to top left, transparent calc(50% - 0.35px), var(--laiton) calc(50% + 0.35px)) 100% 100% / 8px 8px no-repeat;
+  color: var(--gravure); font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+}
+.mini:focus-visible { outline: none; background:
+    linear-gradient(var(--nuit), var(--nuit)) 8px 0 / calc(100% - 16px) 3px no-repeat,
+    linear-gradient(var(--nuit), var(--nuit)) 8px 100% / calc(100% - 16px) 3px no-repeat,
+    linear-gradient(var(--nuit), var(--nuit)) 0 8px / 3px calc(100% - 16px) no-repeat,
+    linear-gradient(var(--nuit), var(--nuit)) 100% 8px / 3px calc(100% - 16px) no-repeat,
+    linear-gradient(to bottom right, transparent calc(50% - 0.35px), var(--nuit) calc(50% + 0.35px)) 0 5px / 3px 3px no-repeat,
+    linear-gradient(to bottom right, transparent calc(50% - 0.35px), var(--nuit) calc(50% + 0.35px)) 5px 0 / 3px 3px no-repeat,
+    linear-gradient(to bottom left, transparent calc(50% - 0.35px), var(--nuit) calc(50% + 0.35px)) 100% 5px / 3px 3px no-repeat,
+    linear-gradient(to bottom left, transparent calc(50% - 0.35px), var(--nuit) calc(50% + 0.35px)) calc(100% - 5px) 0 / 3px 3px no-repeat,
+    linear-gradient(to top right, transparent calc(50% - 0.35px), var(--nuit) calc(50% + 0.35px)) 0 calc(100% - 5px) / 3px 3px no-repeat,
+    linear-gradient(to top right, transparent calc(50% - 0.35px), var(--nuit) calc(50% + 0.35px)) 5px 100% / 3px 3px no-repeat,
+    linear-gradient(to top left, transparent calc(50% - 0.35px), var(--nuit) calc(50% + 0.35px)) 100% calc(100% - 5px) / 3px 3px no-repeat,
+    linear-gradient(to top left, transparent calc(50% - 0.35px), var(--nuit) calc(50% + 0.35px)) calc(100% - 5px) 100% / 3px 3px no-repeat,
+    linear-gradient(var(--laiton), var(--laiton)) 8px 0 / calc(100% - 16px) 100% no-repeat,
+    linear-gradient(var(--laiton), var(--laiton)) 0 8px / 100% calc(100% - 16px) no-repeat,
+    linear-gradient(to bottom right, transparent calc(50% - 0.35px), var(--laiton) calc(50% + 0.35px)) 0 0 / 8px 8px no-repeat,
+    linear-gradient(to bottom left, transparent calc(50% - 0.35px), var(--laiton) calc(50% + 0.35px)) 100% 0 / 8px 8px no-repeat,
+    linear-gradient(to top right, transparent calc(50% - 0.35px), var(--laiton) calc(50% + 0.35px)) 0 100% / 8px 8px no-repeat,
+    linear-gradient(to top left, transparent calc(50% - 0.35px), var(--laiton) calc(50% + 0.35px)) 100% 100% / 8px 8px no-repeat;
+}
+.petit { margin: 0; font-size: .8rem; color: var(--etoile-claire); text-align: center; }
+
+/* Réglages : un curseur carré qui glisse sur une réglette graduée. */
+.reglages { display: flex; flex-direction: column; }
+.reglage { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 60px; padding: 9px 2px; border-bottom: 1px solid rgba(108, 127, 184, .35); }
+.reglage span { display: flex; flex-direction: column; gap: 2px; }
+.reglage strong { font-family: var(--titre); font-size: 1.02rem; color: var(--parchemin); }
+.reglage small { color: var(--etoile-claire); font-size: .78rem; }
+.reglage input {
+  appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 60px; height: 34px; margin: 0; cursor: pointer; color: var(--etoile);
+  border: 1px solid currentColor; transition: color .2s;
+  background: linear-gradient(currentColor, currentColor) 50% 50% / calc(100% - 14px) 1px no-repeat, repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 9px) 7px 50% / calc(100% - 13px) 11px no-repeat, var(--nuit-profonde);
+}
+.reglage input::after { content: ''; position: absolute; left: 3px; top: 3px; width: 22px; height: 26px; transition: transform .2s, background .2s; background:
+    linear-gradient(var(--etoile-claire), var(--etoile-claire)) 0 0 / 100% 68% no-repeat,
+    linear-gradient(to top right, transparent calc(50% - 0.35px), var(--etoile-claire) calc(50% + 0.35px)) 0 100% / 50% 32% no-repeat,
+    linear-gradient(to top left, transparent calc(50% - 0.35px), var(--etoile-claire) calc(50% + 0.35px)) 100% 100% / 50% 32% no-repeat;
+}
+.reglage input:checked { color: var(--laiton); }
+.reglage input:checked::after { transform: translateX(30px); background:
+    linear-gradient(var(--laiton-clair), var(--laiton-clair)) 0 0 / 100% 68% no-repeat,
+    linear-gradient(to top right, transparent calc(50% - 0.35px), var(--laiton-clair) calc(50% + 0.35px)) 0 100% / 50% 32% no-repeat,
+    linear-gradient(to top left, transparent calc(50% - 0.35px), var(--laiton-clair) calc(50% + 0.35px)) 100% 100% / 50% 32% no-repeat;
+}
+.reglage input:focus-visible { outline: 2px solid var(--parchemin); outline-offset: 3px; }
+.reglages .bouton.danger { margin-top: 16px; }

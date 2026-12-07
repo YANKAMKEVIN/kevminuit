@@ -119,6 +119,7 @@ export type Action =
   | { type: 'resoudre'; reponse: ReponseEnigme }
   | { type: 'aller'; salle: SalleId }
   | { type: 'indice' }
+  /** Temps passé au premier plan ; négatif : correction de temps compté à tort. */
   | { type: 'temps'; ms: number };
 
 export const ZONES = [

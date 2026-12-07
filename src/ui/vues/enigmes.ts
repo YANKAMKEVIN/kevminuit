@@ -7,6 +7,7 @@ import { TAILLES_ROUAGE, type Constellation, type EnigmeId, type EtatJeu, type O
 import { C, rouage } from '../art/commun';
 import { COULEURS_PLANETES, dessinPlanetaire } from '../scenes/coupole';
 import { h } from '../dom';
+import { fondAlidade } from '../habillage/fond-alidade';
 import { constellation, svgVue } from './documents';
 
 export interface Rappels {
@@ -62,6 +63,7 @@ function cadenas(enigme: 'tiroir' | 'coffret', r: Rappels): VueEnigme {
         },
       },
     },
+    fondAlidade(),
     'Ouvrir',
   );
   return {
@@ -248,6 +250,7 @@ function trappe(r: Rappels): VueEnigme {
         },
       },
     },
+    fondAlidade(),
     'Tirer le levier',
   );
   return {
