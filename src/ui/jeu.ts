@@ -10,6 +10,7 @@ import { iconeObjet } from './art/objets';
 import { ChronoRecit } from './chrono';
 import { h, vider } from './dom';
 import { creerCadran } from './habillage/cadran';
+import { fondAlidade } from './habillage/fond-alidade';
 import { rendreConstellation } from './habillage/constellation';
 import { dessinerAtelier, ZONES_ATELIER } from './scenes/atelier';
 import { dessinerCabinet, ZONES_CABINET } from './scenes/cabinet';
@@ -425,6 +426,7 @@ export class EcranJeu {
             },
           },
         },
+        fondAlidade(),
         ind.dernier && ind.niveau > 0 ? 'Revoir la solution' : 'Révéler un indice',
       ),
     );

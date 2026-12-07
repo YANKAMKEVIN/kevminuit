@@ -5,6 +5,7 @@
  */
 import { h } from '../dom';
 import { araignee, mere, trone } from './astrolabe';
+import { fondAlidade } from './fond-alidade';
 
 export interface CommandeAstrolabe {
   libelle: string;
@@ -29,6 +30,7 @@ export function alidade(c: CommandeAstrolabe, classes = ''): HTMLButtonElement {
   return h<'button'>(
     `button.bouton.principal${classes}${c.libelle.length > 12 ? '.long' : ''}`,
     { type: 'button', ...(c.test ? { 'data-test': c.test } : {}), on: { click: c.action } },
+    fondAlidade(),
     h('span', {}, c.libelle),
     c.detail ? h('small', {}, c.detail) : null,
   );

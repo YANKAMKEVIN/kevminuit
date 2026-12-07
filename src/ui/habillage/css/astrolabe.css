@@ -22,7 +22,13 @@
    ferait redessiner l'alidade hors écran à chaque image où la voûte avance dessous ; les pointes sont dessinées en SVG, comme
    celles de l'alidade (commandes.css). */
 .astrolabe-visee { position: absolute; left: 1.5%; right: 1.5%; top: 50%; z-index: 2; transform: translateY(-50%); }
-.astrolabe-visee::before { content: ''; position: absolute; inset: 4px 0 -4px; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='22' height='58' viewBox='0 0 22 58' preserveAspectRatio='none'><path fill='%23080c1e' fill-opacity='.6' d='M22 0V58L0 29Z'/></svg>") 0 0 / 22px 100% no-repeat, url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='22' height='58' viewBox='0 0 22 58' preserveAspectRatio='none'><path fill='%23080c1e' fill-opacity='.6' d='M0 0L22 29L0 58Z'/></svg>") 100% 0 / 22px 100% no-repeat, linear-gradient(rgba(8, 12, 30, .6), rgba(8, 12, 30, .6)) 22px 0 / calc(100% - 44px) 100% no-repeat; }
+.astrolabe-visee::before { content: ''; position: absolute; inset: 4px 0 -4px; background:
+    linear-gradient(to bottom right, transparent calc(50% - 0.35px), rgba(8, 12, 30, .6) calc(50% + 0.35px)) 0 0 / 22px 50% no-repeat,
+    linear-gradient(to top right, transparent calc(50% - 0.35px), rgba(8, 12, 30, .6) calc(50% + 0.35px)) 0 100% / 22px 50% no-repeat,
+    linear-gradient(to bottom left, transparent calc(50% - 0.35px), rgba(8, 12, 30, .6) calc(50% + 0.35px)) 100% 0 / 22px 50% no-repeat,
+    linear-gradient(to top left, transparent calc(50% - 0.35px), rgba(8, 12, 30, .6) calc(50% + 0.35px)) 100% 100% / 22px 50% no-repeat,
+    linear-gradient(rgba(8, 12, 30, .6), rgba(8, 12, 30, .6)) 22px 0 / calc(100% - 44px) 100% no-repeat;
+}
 .astrolabe-visee > .bouton { position: relative; }
 /* Le dos : les commandes secondaires gravées dans le laiton. */
 .astrolabe .bouton.principal.grand { font-size: min(1.22rem, calc(var(--d) * .06)); }

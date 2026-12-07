@@ -129,8 +129,13 @@ describe('feuilles de style de l’habillage', () => {
     const habillage = readdirSync(CSS_DIR).map(css).join('\n');
     expect(habillage).not.toMatch(/border-radius:\s*(999px|14px|12px)/);
     expect(toutLeCss).not.toContain('backdrop-filter');
-    // La commande principale est une alidade pointée (deux pointes de 22 px), pas un rectangle arrondi.
-    expect(css('commandes.css')).toMatch(/\.bouton\.principal \{[^}]*M22 0V58L0 29Z[^}]*M0 0L22 29L0 58Z[^}]*calc\(100% - 44px\) 100%/);
+    // La commande principale est une alidade pointée (deux pointes de 22 px), pas un rectangle arrondi :
+    // son laiton est dessiné dans le bouton (fondAlidade), sous le libellé.
+    expect(css('commandes.css')).toMatch(/\.bouton\.principal \{[^}]*isolation: isolate; background: none;/);
+    expect(css('commandes.css')).toMatch(/\.alidade-fond \{[^}]*z-index: -1; pointer-events: none;/);
+    const fond = readFileSync(join(ROOT, 'src/ui/habillage/fond-alidade.ts'), 'utf8');
+    expect(fond).toContain("'M22 0V58L0 29Z'");
+    expect(fond).toContain("'M0 0L22 29L0 58Z'");
     expect(css('commandes.css')).not.toMatch(/\.bouton[^{]*\{[^}]*border-radius/);
   });
 
@@ -165,16 +170,18 @@ describe('feuilles de style de l’habillage', () => {
 
   it('aucun élément HTML détouré par clip-path (l’émulateur Android de la CI s’y arrête net)', () => {
     // Les découpes sont dessinées dans des images SVG de fond ; seuls les dessins SVG gardent leurs détourages.
-    const sansImages = (t: string) => t.replace(/url\("data:image\/svg\+xml,[^"]*"\)/g, '');
-    expect(sansImages(toutLeCss)).not.toMatch(/clip-path\s*:/);
+    // Ni image SVG de fond : avec elles aussi, l'émulateur s'est arrêté net.
+    expect(toutLeCss).not.toMatch(/clip-path\s*:/);
+    expect(toutLeCss).not.toContain('data:image/svg');
   });
 
   it('le focus reste visible sur les pièces découpées', () => {
     const c = css('commandes.css');
     // Liseré de nuit de 3 px, dessiné dans la forme (corps, pointes et pans coupés).
-    expect(c).toMatch(/\.bouton\.principal:focus-visible \{[^}]*outline: none;[^}]*var\(--nuit\)[^}]*3px no-repeat[^}]*%230e1836/);
-    expect(c).toMatch(/\.icone-bouton:focus-visible[^{]*\{[^}]*outline: none;[^}]*%230e1836/);
-    expect(c).toMatch(/\.mini:focus-visible \{[^}]*outline: none;[^}]*border-image-source:[^}]*%230e1836/);
+    expect(c).toMatch(/\.bouton\.principal:focus-visible \.alidade-cadre \{ display: inline; \}/);
+    expect(readFileSync(join(ROOT, 'src/ui/habillage/fond-alidade.ts'), 'utf8')).toMatch(/class="alidade-cadre" fill="#0e1836"/);
+    expect(c).toMatch(/\.icone-bouton:focus-visible[^{]*\{[^}]*outline: none;[^}]*var\(--nuit\)\) 11px 0 \/ calc\(100% - 22px\) 3px/);
+    expect(c).toMatch(/\.mini:focus-visible \{[^}]*outline: none;[^}]*var\(--nuit\)\) 8px 0 \/ calc\(100% - 16px\) 3px/);
     expect(css('astrolabe.css')).toMatch(/\.gravure:focus-visible \{[^}]*outline:/);
   });
 });
