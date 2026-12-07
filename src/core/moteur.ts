@@ -437,9 +437,10 @@ function resoudre(c: Ctx, r: ReponseEnigme): void {
 
 export function appliquer(etat: EtatJeu, action: Action): Resultat {
   if (action.type === 'temps') {
-    if (etat.fini || action.ms <= 0) return { etat, evenements: [] };
+    // Une durée négative corrige du temps compté à tort (appli passée derrière entre deux tics).
+    if (etat.fini || !action.ms || !Number.isFinite(action.ms)) return { etat, evenements: [] };
     const e = copier(etat);
-    e.stats.tempsJeu += Math.min(action.ms, 60_000);
+    e.stats.tempsJeu = Math.max(0, e.stats.tempsJeu + Math.max(-60_000, Math.min(action.ms, 60_000)));
     return { etat: e, evenements: [] };
   }
   const c = new Ctx(copier(etat));

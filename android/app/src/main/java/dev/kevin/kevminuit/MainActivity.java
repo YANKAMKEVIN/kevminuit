@@ -48,8 +48,11 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onPause() {
+        // L'heure du passage en arrière-plan voyage avec l'événement : sur un téléphone lent, la
+        // page peut ne le recevoir qu'après coup, et l'horloge du récit retire alors le temps compté entre-temps.
+        long quand = System.currentTimeMillis();
         super.onPause();
-        envoyer("kevpause");
+        envoyer("kevpause", "{quand:" + quand + "}");
     }
 
     @Override
@@ -77,8 +80,13 @@ public class MainActivity extends BridgeActivity {
 
     /** Événement du document pour le jeu ; ignoré tant que la page n'est pas prête (premier onResume). */
     private void envoyer(String nom) {
+        envoyer(nom, "{}");
+    }
+
+    /** Idem, avec des données recopiées sur l'événement (objet littéral JavaScript). */
+    private void envoyer(String nom, String donnees) {
         if (bridge == null) return;
-        bridge.eval("window.Capacitor && window.Capacitor.triggerEvent && window.Capacitor.triggerEvent('" + nom + "', 'document')", (v) -> {});
+        bridge.eval("window.Capacitor && window.Capacitor.triggerEvent && window.Capacitor.triggerEvent('" + nom + "', 'document', " + donnees + ")", (v) -> {});
     }
 
     private void immersive() {

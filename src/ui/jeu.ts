@@ -7,6 +7,7 @@ import { heureRecit } from '../core/score';
 import type { Action, EnigmeId, EtatJeu, Evenement, ObjetId, SalleId, VueId, ZoneId } from '../core/types';
 import { HAUTEUR_SCENE, LARGEUR_SCENE, type Rect } from './art/commun';
 import { iconeObjet } from './art/objets';
+import { ChronoRecit } from './chrono';
 import { h, vider } from './dom';
 import { creerCadran } from './habillage/cadran';
 import { rendreConstellation } from './habillage/constellation';
@@ -63,7 +64,7 @@ export class EcranJeu {
   private modale: HTMLElement | null = null;
   private salleAffichee: SalleId | null = null;
   private minuteur = 0;
-  private dernierTic = performance.now();
+  private chrono = new ChronoRecit(performance.now());
   private finEnCours = false;
   private minuteurNarration = 0;
   private enVeille = false;
@@ -94,9 +95,16 @@ export class EcranJeu {
   }
 
   private surVisibilite = () => {
-    this.dernierTic = performance.now();
+    this.corrigerTemps(this.chrono.coupure(performance.now()));
     if (document.hidden) this.hotes.sauver(this.etat);
   };
+
+  /** Retire du temps de jeu ce qui a été compté alors que l'appli était déjà derrière. */
+  private corrigerTemps(retrait: number): void {
+    if (retrait <= 0) return;
+    this.etat = appliquer(this.etat, { type: 'temps', ms: -retrait }).etat;
+    this.majBarre();
+  }
 
   detruire(): void {
     window.clearInterval(this.minuteur);
@@ -108,11 +116,14 @@ export class EcranJeu {
   /**
    * Appli passée derrière (bouton accueil, appel) : l'horloge du récit s'arrête et la partie est
    * sauvegardée ; au retour, le temps passé ailleurs ne compte pas. La WebView Android ne
-   * signale pas toujours ce passage par `visibilitychange`.
+   * signale pas toujours ce passage par `visibilitychange`, et le signal peut arriver après
+   * coup : `depuis` (heure murale, Date.now()) dit quand l'appli est réellement passée derrière.
    */
-  veille(active: boolean): void {
+  veille(active: boolean, depuis?: number): void {
+    const maintenant = performance.now();
+    const ecoule = active && depuis !== undefined && Number.isFinite(depuis) ? Math.max(0, Date.now() - depuis) : 0;
+    this.corrigerTemps(this.chrono.coupure(maintenant, maintenant - ecoule));
     this.enVeille = active;
-    this.dernierTic = performance.now();
     if (active) this.hotes.sauver(this.etat);
   }
 
@@ -131,10 +142,8 @@ export class EcranJeu {
   }
 
   private tic(): void {
-    const maintenant = performance.now();
-    const ecart = maintenant - this.dernierTic;
-    this.dernierTic = maintenant;
-    if (document.hidden || this.enVeille || this.etat.fini) return;
+    const ecart = this.chrono.tic(performance.now(), !document.hidden && !this.enVeille && !this.etat.fini);
+    if (ecart <= 0) return;
     this.etat = appliquer(this.etat, { type: 'temps', ms: ecart }).etat;
     this.majBarre();
     if (Math.floor(this.etat.stats.tempsJeu / 1000) % 5 === 0) this.hotes.sauver(this.etat);

@@ -29,9 +29,9 @@ export function initNatif(app: App): void {
     else if (a === 'titre') app.titre();
     else if (a === 'quitter') void CapApp.exitApp();
   });
-  // « pause » arrive dès que l'activité passe derrière (bouton accueil, appel) ; appStateChange
-  // peut n'arriver qu'au retour dans l'appli.
-  document.addEventListener('kevpause', () => app.jeu?.veille(true));
+  // « pause » arrive dès que l'activité passe derrière (bouton accueil, appel), avec l'heure
+  // exacte du passage (`quand`, prise côté Android) ; appStateChange peut n'arriver qu'au retour.
+  document.addEventListener('kevpause', (e) => app.jeu?.veille(true, (e as Event & { quand?: number }).quand));
   document.addEventListener('kevreprise', () => app.jeu?.veille(false));
   void CapApp.addListener('appStateChange', ({ isActive }) => app.jeu?.veille(!isActive));
   console.info(`KEVMINUIT natif prêt v${VERSION}`);
