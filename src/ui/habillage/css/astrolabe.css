@@ -12,17 +12,17 @@
      scènes, et non comme un calque HTML pivoté que la WebView recompose à part ;
    - elle avance par crans d'un quart de degré (six par seconde) : même mouvement à l'œil, mais
      un seul petit dessin refait à chaque cran, pas soixante fois par seconde ;
-   - le ciel coupe à angle droit, sans masque arrondi : l'araignée est déjà détourée en disque
-     (clip-path sur son dessin) et sa moitié basse est coupée par le bas, rectiligne, du ciel. */
+   - le ciel coupe à angle droit, sans masque arrondi : l'araignée tient déjà dans son disque
+     (rien n'en dépasse, aucun détourage) et sa moitié basse est coupée par le bas, rectiligne, du ciel. */
 .astrolabe-ciel { position: absolute; left: 8%; right: 8%; top: 8%; height: 42%; overflow: hidden; pointer-events: none; }
 .astrolabe-tourne { width: 100%; aspect-ratio: 1; }
-.astrolabe-tourne svg { clip-path: circle(50%); }
 .astrolabe-tourne .voute { animation: voute 240s steps(1440) infinite; transform-box: view-box; transform-origin: 0 0; }
 @keyframes voute { to { transform: rotate(360deg); } }
 /* L'alidade traverse le disque d'un bord du limbe à l'autre. Son ombre portée est une copie sombre de sa découpe, décalée de 4 px : pas de filtre, qui
-   ferait redessiner l'alidade hors écran à chaque image où la voûte avance dessous. */
+   ferait redessiner l'alidade hors écran à chaque image où la voûte avance dessous ; les pointes sont dessinées en SVG, comme
+   celles de l'alidade (commandes.css). */
 .astrolabe-visee { position: absolute; left: 1.5%; right: 1.5%; top: 50%; z-index: 2; transform: translateY(-50%); }
-.astrolabe-visee::before { content: ''; position: absolute; inset: 4px 0 -4px; clip-path: polygon(0 50%, 22px 0, calc(100% - 22px) 0, 100% 50%, calc(100% - 22px) 100%, 22px 100%); background: rgba(8, 12, 30, .6); }
+.astrolabe-visee::before { content: ''; position: absolute; inset: 4px 0 -4px; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='22' height='58' viewBox='0 0 22 58' preserveAspectRatio='none'><path fill='%23080c1e' fill-opacity='.6' d='M22 0V58L0 29Z'/></svg>") 0 0 / 22px 100% no-repeat, url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='22' height='58' viewBox='0 0 22 58' preserveAspectRatio='none'><path fill='%23080c1e' fill-opacity='.6' d='M0 0L22 29L0 58Z'/></svg>") 100% 0 / 22px 100% no-repeat, linear-gradient(rgba(8, 12, 30, .6), rgba(8, 12, 30, .6)) 22px 0 / calc(100% - 44px) 100% no-repeat; }
 .astrolabe-visee > .bouton { position: relative; }
 /* Le dos : les commandes secondaires gravées dans le laiton. */
 .astrolabe .bouton.principal.grand { font-size: min(1.22rem, calc(var(--d) * .06)); }

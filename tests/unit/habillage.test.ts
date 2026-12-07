@@ -129,8 +129,8 @@ describe('feuilles de style de l’habillage', () => {
     const habillage = readdirSync(CSS_DIR).map(css).join('\n');
     expect(habillage).not.toMatch(/border-radius:\s*(999px|14px|12px)/);
     expect(toutLeCss).not.toContain('backdrop-filter');
-    // La commande principale est une alidade pointée, pas un rectangle arrondi.
-    expect(css('commandes.css')).toMatch(/\.bouton\.principal \{[^}]*clip-path: polygon\(0 50%/);
+    // La commande principale est une alidade pointée (deux pointes de 22 px), pas un rectangle arrondi.
+    expect(css('commandes.css')).toMatch(/\.bouton\.principal \{[^}]*M22 0V58L0 29Z[^}]*M0 0L22 29L0 58Z[^}]*calc\(100% - 44px\) 100%/);
     expect(css('commandes.css')).not.toMatch(/\.bouton[^{]*\{[^}]*border-radius/);
   });
 
@@ -163,10 +163,18 @@ describe('feuilles de style de l’habillage', () => {
     expect(a).not.toMatch(/filter:|will-change/);
   });
 
+  it('aucun élément HTML détouré par clip-path (l’émulateur Android de la CI s’y arrête net)', () => {
+    // Les découpes sont dessinées dans des images SVG de fond ; seuls les dessins SVG gardent leurs détourages.
+    const sansImages = (t: string) => t.replace(/url\("data:image\/svg\+xml,[^"]*"\)/g, '');
+    expect(sansImages(toutLeCss)).not.toMatch(/clip-path\s*:/);
+  });
+
   it('le focus reste visible sur les pièces découpées', () => {
     const c = css('commandes.css');
-    expect(c).toMatch(/\.bouton\.principal:focus-visible \{[^}]*box-shadow: inset/);
-    expect(c).toMatch(/\.icone-bouton:focus-visible[^{]*\{[^}]*box-shadow: inset/);
+    // Liseré de nuit de 3 px, dessiné dans la forme (corps, pointes et pans coupés).
+    expect(c).toMatch(/\.bouton\.principal:focus-visible \{[^}]*outline: none;[^}]*var\(--nuit\)[^}]*3px no-repeat[^}]*%230e1836/);
+    expect(c).toMatch(/\.icone-bouton:focus-visible[^{]*\{[^}]*outline: none;[^}]*%230e1836/);
+    expect(c).toMatch(/\.mini:focus-visible \{[^}]*outline: none;[^}]*border-image-source:[^}]*%230e1836/);
     expect(css('astrolabe.css')).toMatch(/\.gravure:focus-visible \{[^}]*outline:/);
   });
 });

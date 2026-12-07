@@ -48,12 +48,13 @@
 .pied { position: relative; padding: 16px 10px calc(10px + var(--bas)); color: var(--laiton); background: var(--echelle), var(--nuit); background-position: 0 0, 0 0, 0 0; z-index: 3; }
 .inventaire { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; min-height: 64px; align-items: center; }
 .inventaire .vide { margin: 0; font-family: var(--titre); font-style: italic; font-weight: 500; font-size: .95rem; color: var(--etoile-claire); }
-.objet { position: relative; isolation: isolate; flex: none; width: 60px; height: 60px; padding: 8px; clip-path: var(--pans); background: var(--etoile); transition: transform .15s, background .15s; }
-.objet::before { content: ''; position: absolute; inset: 1.5px; z-index: -1; clip-path: var(--pans); background: linear-gradient(#1b2957, var(--plaque)); }
+/* Plaquette à pans coupés (11 px) et son liseré, dessinés en SVG : voir commandes.css. */
+.objet { position: relative; isolation: isolate; flex: none; width: 60px; height: 60px; padding: 8px; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'><path fill='%236c7fb8' d='M11 0H49L60 11V49L49 60H11L0 49V11Z'/></svg>") 0 0 / 100% 100%; transition: transform .15s, background .15s; }
+.objet::before { content: ''; position: absolute; inset: 1.5px; z-index: -1; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='57' height='57' viewBox='0 0 57 57'><linearGradient id='g' x2='0' y2='1'><stop offset='0' stop-color='%231b2957'/><stop offset='1' stop-color='%23121c40'/></linearGradient><path fill='url(%23g)' d='M11 0H46L57 11V46L46 57H11L0 46V11Z'/></svg>") 0 0 / 100% 100%; }
 .objet svg { width: 100%; height: 100%; }
-.objet.choisi { background: var(--laiton-clair); transform: translateY(-4px); }
-.objet.choisi::before { inset: 2.5px; background: #26366e; }
-.objet:focus-visible { outline: none; background: var(--parchemin); }
+.objet.choisi { background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'><path fill='%23e2c778' d='M11 0H49L60 11V49L49 60H11L0 49V11Z'/></svg>") 0 0 / 100% 100%; transform: translateY(-4px); }
+.objet.choisi::before { inset: 2.5px; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='55' height='55' viewBox='0 0 55 55'><path fill='%2326366e' d='M11 0H44L55 11V44L44 55H11L0 44V11Z'/></svg>") 0 0 / 100% 100%; }
+.objet:focus-visible { outline: none; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'><path fill='%23e8e4d8' d='M11 0H49L60 11V49L49 60H11L0 49V11Z'/></svg>") 0 0 / 100% 100%; }
 .objet.nouveau { animation: nouveau 1s ease; }
 .detail-objet { display: none; align-items: center; gap: 8px; padding: 0 2px 8px; }
 .detail-objet.visible { display: flex; }

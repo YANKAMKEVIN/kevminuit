@@ -57,7 +57,7 @@
 .bilan dd { text-align: right; font-family: var(--titre); font-weight: 700; font-size: 1.08rem; color: var(--parchemin); font-variant-numeric: tabular-nums; }
 .suite { margin: 0 0 18px; padding: 3px 0 3px 14px; border-left: 3px solid var(--laiton); font-size: .9rem; font-weight: 700; line-height: 1.4; color: var(--laiton-clair); }
 .boutons-titre { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.boutons-titre .bouton.principal { width: min(100%, 340px); filter: drop-shadow(0 4px 0 rgba(4, 8, 22, .6)); }
+.boutons-titre .bouton.principal { width: min(100%, 340px); }
 @keyframes nouveau { 0% { transform: scale(.4); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
 /* Le bilan arrive en file, une ligne toutes les 300 ms ; ce qu'il reste à conquérir vient en dernier. */
 .contenu-fin.file > * { animation: file .4s cubic-bezier(.3, 1.4, .5, 1) both; animation-delay: calc(var(--rang, 0) * .3s); }
@@ -79,7 +79,7 @@ body > .modale { position: fixed; }
 .panneau { width: min(100%, 500px); max-height: calc(100% - 10px); overflow: hidden auto; padding: 18px 16px 20px; background: var(--plaque); border: 1px solid var(--laiton); outline: 1px solid rgba(198, 162, 74, .45); outline-offset: -6px; box-shadow: 0 8px 0 rgba(3, 6, 16, .6); }
 .entete-panneau { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; padding-bottom: 14px; color: var(--laiton); background: var(--echelle); }
 .entete-panneau h2 { margin: 0; font-family: var(--titre); font-weight: 700; font-size: 1.45rem; line-height: 1.1; color: var(--parchemin); }
-.grande-icone { width: 140px; height: 140px; padding: 12px; clip-path: var(--pans); background: linear-gradient(#1b2957, var(--nuit)); }
+.grande-icone { width: 140px; height: 140px; padding: 12px; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'><linearGradient id='g' x2='0' y2='1'><stop offset='0' stop-color='%231b2957'/><stop offset='1' stop-color='%230e1836'/></linearGradient><path fill='url(%23g)' d='M11 0H129L140 11V129L129 140H11L0 129V11Z'/></svg>") 0 0 / 100% 100%; }
 .toast { position: fixed; left: 50%; bottom: calc(150px + var(--bas)); z-index: 50; transform: translateX(-50%); width: max-content; max-width: 90%; padding: 12px 16px; background: var(--nuit); border: 1px solid var(--laiton); border-left-width: 4px; color: var(--parchemin); font-size: .9rem; box-shadow: 0 5px 0 rgba(3, 6, 16, .6); transition: opacity .5s; }
 .toast.part { opacity: 0; }
 
