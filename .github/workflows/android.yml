@@ -108,7 +108,9 @@ jobs:
           arch: x86_64
           profile: pixel_7
           cores: 4
-          ram-size: 4096M
+          # Mémoire large (comme Kevrage et Kevmarée) : à 4 Go avec SwiftShader hôte,
+          # l'émulateur s'arrêtait en plein parcours (« Device is closed »).
+          ram-size: 6144M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: npm run mobile:test -- kevminuit-debug.apk
