@@ -63,8 +63,41 @@ button:focus-visible { outline: 2px solid var(--laiton-clair); outline-offset: 2
 .zones.flash .zone { animation: flash 1.6s ease both; }
 @keyframes flash { 0%, 100% { box-shadow: none; } 20%, 70% { box-shadow: inset 0 0 0 2px rgba(226, 199, 120, .85), 0 0 30px rgba(226, 199, 120, .35); background: rgba(226, 199, 120, .1); } }
 
-.vol-objet { position: fixed; left: 50%; top: 45%; width: 90px; height: 90px; z-index: 30; pointer-events: none; animation: vol .85s cubic-bezier(.5, 0, .7, 1) forwards; filter: drop-shadow(0 0 16px rgba(226, 199, 120, .8)); }
-@keyframes vol { 0% { transform: translate(-50%, -50%) scale(.6); opacity: 0; } 25% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; } 100% { left: var(--x); top: var(--y); transform: translate(-50%, -50%) scale(.5); opacity: .2; } }
+/* Objet ramassé : il décolle de la scène et file en arc jusqu'à sa poche (trajectoire calculée dans jeu.ts). */
+/* Halo peint en dégradé (pas de filtre) : le vol reste fluide même sans carte graphique. */
+.vol-objet { position: fixed; left: 0; top: 0; width: 72px; height: 72px; z-index: 30; pointer-events: none; will-change: transform, opacity; background: radial-gradient(circle, rgba(255, 226, 150, .55) 0, rgba(255, 214, 120, .2) 45%, transparent 70%); border-radius: 50%; }
+.vol-objet svg { width: 100%; height: 100%; }
+.etincelle-vol { position: fixed; left: 0; top: 0; width: 14px; height: 14px; z-index: 29; pointer-events: none; will-change: transform, opacity; border-radius: 50%; background: radial-gradient(circle, #fffbe8 0 22%, rgba(255, 214, 120, .85) 40%, transparent 70%); }
+.objet.attend { opacity: .25; }
+.anneau-gain { position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--laiton-clair, #e2c778); pointer-events: none; animation: anneau-gain .8s ease-out forwards; }
+@keyframes anneau-gain { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+
+/* Caméra : elle se rapproche de ce qu'on touche, recule à l'arrivée dans une salle, tremble quand la porte claque. */
+/* Seule la transformation bouge (calque composité) : aucun filtre animé, trop coûteux sur les téléphones modestes. */
+.cadre-scene > .scene, .cadre-scene > .ambiance { transition: transform .55s cubic-bezier(.2, .75, .25, 1); }
+/* Calques promus seulement pendant le travelling. Une fenêtre ouverte cache la scène : la poussière s'éteint
+   et s'arrête, pour que la scène agrandie ne soit pas repeinte à chaque image (téléphones sans carte graphique). */
+.cadre-scene.arrivee > .scene, .cadre-scene.arrivee > .zones { will-change: transform; }
+.cadre-scene > .ambiance { transition: transform .55s cubic-bezier(.2, .75, .25, 1), opacity .3s; }
+.cadre-scene.plonge > .ambiance { opacity: 0; }
+.cadre-scene.plonge > .ambiance *, .cadre-scene.plonge > .ambiance { animation-play-state: paused; }
+/* Sous une fenêtre ouverte, la scène agrandie est figée (pendule, flamme, rouages) : plus rien à repeindre. */
+.cadre-scene.plonge > .scene * { animation-play-state: paused !important; }
+/* La scène est centrée par translate(-50%, -50%) : chaque transformation de caméra le conserve. */
+.cadre-scene.plonge > .ambiance { transform: scale(var(--plongee, 1.24)); }
+.cadre-scene.plonge > .scene { transform: translate(-50%, -50%) scale(var(--plongee, 1.24)); }
+/* Les zones tactiles (et la main fantôme) suivent le travelling, pour rester sur leurs objets. */
+.cadre-scene.arrivee > .scene, .cadre-scene.arrivee > .zones, .cadre-scene.arrivee > .ambiance { transform-origin: 50% 55% !important; }
+.cadre-scene.arrivee > .scene, .cadre-scene.arrivee > .zones { animation: travelling-scene 1.3s cubic-bezier(.15, .6, .3, 1) both; }
+.cadre-scene.arrivee > .scene.fondu { animation: fondu .7s ease both, travelling-scene 1.3s cubic-bezier(.15, .6, .3, 1) both; }
+@keyframes travelling { from { transform: scale(1.16) translateY(1.5%); } to { transform: none; } }
+@keyframes travelling-scene { from { transform: translate(-50%, -50%) scale(1.16) translateY(1.5%); } to { transform: translate(-50%, -50%); } }
+.cadre-scene.claque { animation: claque .5s cubic-bezier(.3, .7, .4, 1); }
+@keyframes claque { 0% { transform: translate(0, 0); } 12% { transform: translate(-7px, 3px); } 28% { transform: translate(6px, -2px); } 44% { transform: translate(-4px, 1px); } 62% { transform: translate(2px, 0); } 100% { transform: none; } }
+.modale.plongee { animation: voile .55s ease both; }
+.modale.plongee > .panneau { animation: surgit .55s cubic-bezier(.32, .72, .35, 1.08) both; }
+@keyframes voile { 0%, 25% { background: rgba(5, 9, 24, 0); } }
+@keyframes surgit { from { transform: translate(var(--dx, 0), var(--dy, 0)) scale(.12); opacity: 0; } 55% { opacity: 1; } }
 
 /* Fin : la coupole s'ouvre. */
 .ecran-jeu.final .scene { animation: final 3s ease forwards; }

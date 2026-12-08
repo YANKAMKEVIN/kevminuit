@@ -88,3 +88,54 @@ export function vibration(kind: 'sceau' | 'salle' | 'gain' | 'echec'): number[] 
   if (kind === 'gain') return [12];
   return [40];
 }
+
+/* ─── Caméra et objets (tour 2) : la scène se rapproche de ce qu'on touche, les objets volent jusqu'à la poche ─── */
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/**
+ * Trajectoire d'un objet ramassé : une courbe de Bézier quadratique qui monte d'abord au-dessus de la
+ * scène, puis plonge vers sa case d'inventaire. `levee` règle la hauteur de l'arc (part de la distance).
+ * Les points sont resserrés au départ et à l'arrivée (accélération douce), pour un vol qui « décolle ».
+ */
+export function arcVol(depart: Point, arrivee: Point, n = 14, levee = 0.45): Point[] {
+  const dist = Math.hypot(arrivee.x - depart.x, arrivee.y - depart.y);
+  const ctrl = { x: depart.x + (arrivee.x - depart.x) * 0.25, y: Math.min(depart.y, arrivee.y) - Math.max(80, dist * levee) };
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const l = i / n;
+    const t = l * l * (3 - 2 * l);
+    const u = 1 - t;
+    return {
+      x: Math.round((u * u * depart.x + 2 * u * t * ctrl.x + t * t * arrivee.x) * 10) / 10,
+      y: Math.round((u * u * depart.y + 2 * u * t * ctrl.y + t * t * arrivee.y) * 10) / 10,
+    };
+  });
+}
+
+/** Durée (ms) du vol d'un objet vers sa poche ; rien en mouvement réduit (l'objet est simplement là). */
+export function dureeVol(reduit: boolean): number {
+  return reduit ? 0 : 820;
+}
+
+/** Nombre d'étincelles qui suivent l'objet en vol. */
+export const TRAINEE = 3;
+
+/** Grossissement de la caméra quand elle se rapproche d'un objet ou d'une énigme. */
+export const PLONGEE = 1.24;
+
+/**
+ * Point visé par la caméra, en pixels dans le repère d'un élément (`boite`), ramené assez loin des
+ * bords pour que le zoom ne découvre jamais le vide autour de la scène.
+ */
+export function viseeCamera(p: Point, boite: { left: number; top: number; width: number; height: number }): Point {
+  const borne = (v: number, max: number) => Math.min(max * 0.85, Math.max(max * 0.15, v));
+  return { x: Math.round(borne(p.x - boite.left, boite.width)), y: Math.round(borne(p.y - boite.top, boite.height)) };
+}
+
+/** Décalage (px) entre le point touché et le centre d'une fenêtre : le panneau surgit de l'objet. */
+export function decalageSurgir(p: Point, boite: { left: number; top: number; width: number; height: number }): Point {
+  return { x: Math.round(p.x - (boite.left + boite.width / 2)), y: Math.round(p.y - (boite.top + boite.height / 2)) };
+}

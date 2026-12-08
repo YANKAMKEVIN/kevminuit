@@ -208,6 +208,7 @@ verifier(await drapeau('tiroir_ouvert'), 'le code 1040 ouvre le tiroir');
 {
   const mes = await page.evaluate(() => window.__kevminuit.miseEnScene());
   verifier(mes?.sceaux === 1 && mes?.cartels === 1, `mise en scène : cartel du cabinet à l’ouverture et sceau de la première énigme (${JSON.stringify(mes)})`);
+  verifier(mes?.travellings === 1 && mes?.plongees >= 2 && mes?.vols >= 3, `caméra : travelling d’arrivée, plongée sur la lettre et le tiroir, trois objets envolés vers la poche (${JSON.stringify(mes)})`);
   const sceau = await page.locator('[data-test=sceau]').evaluate((el) => getComputedStyle(el).pointerEvents).catch(() => 'absent');
   verifier(sceau === 'none' || sceau === 'absent', 'le sceau ne prend aucun toucher');
   verifier((await page.locator('.ambiance i').count()) >= 12, 'la scène respire : poussière dorée dans le rayon de lune');
@@ -378,6 +379,38 @@ await page.locator('[data-test=reglages]').click();
 await page.locator('[data-test=reglage-zonesVisibles]').click();
 verifier(await page.evaluate(() => window.__kevminuit.app.sauvegarde.reglages.zonesVisibles), 'les réglages s’enregistrent');
 await capture('26_reglages');
+
+// ─── Caméra et vols, animations actives (hors mode robot) ───
+console.log('Caméra et vols');
+{
+  await page.goto(URL_JEU.replace('?robot', ''));
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(URL_JEU.replace('?robot', ''));
+  await page.locator('[data-test=nouvelle]').click();
+  await pause(150);
+  verifier((await page.locator('.cadre-scene.arrivee').count()) === 1, 'à l’ouverture, la caméra recule depuis le cœur du cabinet');
+  await pause(500);
+  verifier((await page.locator('.cadre-scene.claque').count()) === 1, 'la porte claque : la pièce tremble');
+  await pause(2400);
+  await page.locator('[data-zone=lettre]').click();
+  const plonge = await page.evaluate(() => ({ cadre: document.querySelector('.cadre-scene').classList.contains('plonge'), modale: document.querySelector('.modale')?.classList.contains('plongee'), dx: document.querySelector('.modale .panneau')?.style.getPropertyValue('--dy') }));
+  verifier(plonge.cadre && plonge.modale && parseInt(plonge.dx) > 50, `toucher la lettre : la caméra s’en rapproche et la lettre surgit de la table (${JSON.stringify(plonge)})`);
+  await page.locator('[data-test=modale] [data-test=fermer]').click();
+  verifier((await page.locator('.cadre-scene.plonge').count()) === 0, 'fermer la lettre : la caméra recule');
+  const bougie = await page.locator('[data-zone=bougie]').boundingBox();
+  await page.locator('[data-zone=bougie]').click();
+  await pause(320);
+  const vol = await page.evaluate(() => {
+    const v = document.querySelector('.vol-objet')?.getBoundingClientRect();
+    return { vol: !!v, y: v ? v.top + v.height / 2 : 0, etincelles: document.querySelectorAll('.etincelle-vol').length, attend: !!document.querySelector('.objet.attend[data-objet=bougie]') };
+  });
+  verifier(vol.vol && vol.etincelles >= 3 && vol.attend, `la bougie décolle avec une traînée d’étincelles, sa case attend (${JSON.stringify(vol)})`);
+  verifier(vol.y < bougie.y + bougie.height / 2, 'la bougie monte au-dessus de la cheminée avant de plonger vers la poche');
+  await pause(900);
+  const pose = await page.evaluate(() => ({ vols: document.querySelectorAll('.vol-objet, .etincelle-vol').length, nouveau: !!document.querySelector('.objet.nouveau[data-objet=bougie]'), attend: !!document.querySelector('.objet.attend') }));
+  verifier(pose.vols === 0 && pose.nouveau && !pose.attend, `la bougie se pose dans sa poche, qui s’allume (${JSON.stringify(pose)})`);
+  await capture('27_bougie_posee');
+}
 
 if (erreurs.length) console.error(erreurs.join('\n'));
 verifier(erreurs.length === 0, 'aucune erreur JavaScript');
