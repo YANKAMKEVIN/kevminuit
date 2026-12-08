@@ -64,9 +64,10 @@ button:focus-visible { outline: 2px solid var(--laiton-clair); outline-offset: 2
 @keyframes flash { 0%, 100% { box-shadow: none; } 20%, 70% { box-shadow: inset 0 0 0 2px rgba(226, 199, 120, .85), 0 0 30px rgba(226, 199, 120, .35); background: rgba(226, 199, 120, .1); } }
 
 /* Objet ramassé : il décolle de la scène et file en arc jusqu'à sa poche (trajectoire calculée dans jeu.ts). */
-.vol-objet { position: fixed; left: 0; top: 0; width: 72px; height: 72px; z-index: 30; pointer-events: none; filter: drop-shadow(0 0 10px rgba(255, 226, 150, .95)) drop-shadow(0 6px 10px rgba(0, 0, 0, .55)); }
+/* Halo peint en dégradé (pas de filtre) : le vol reste fluide même sans carte graphique. */
+.vol-objet { position: fixed; left: 0; top: 0; width: 72px; height: 72px; z-index: 30; pointer-events: none; will-change: transform, opacity; background: radial-gradient(circle, rgba(255, 226, 150, .55) 0, rgba(255, 214, 120, .2) 45%, transparent 70%); border-radius: 50%; }
 .vol-objet svg { width: 100%; height: 100%; }
-.etincelle-vol { position: fixed; left: 0; top: 0; width: 14px; height: 14px; z-index: 29; pointer-events: none; border-radius: 50%; background: radial-gradient(circle, #fffbe8 0 22%, rgba(255, 214, 120, .85) 40%, transparent 70%); }
+.etincelle-vol { position: fixed; left: 0; top: 0; width: 14px; height: 14px; z-index: 29; pointer-events: none; will-change: transform, opacity; border-radius: 50%; background: radial-gradient(circle, #fffbe8 0 22%, rgba(255, 214, 120, .85) 40%, transparent 70%); }
 .objet.attend { opacity: .25; }
 .anneau-gain { position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--laiton-clair, #e2c778); pointer-events: none; animation: anneau-gain .8s ease-out forwards; }
 @keyframes anneau-gain { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
@@ -74,8 +75,12 @@ button:focus-visible { outline: 2px solid var(--laiton-clair); outline-offset: 2
 /* Caméra : elle se rapproche de ce qu'on touche, recule à l'arrivée dans une salle, tremble quand la porte claque. */
 /* Seule la transformation bouge (calque composité) : aucun filtre animé, trop coûteux sur les téléphones modestes. */
 .cadre-scene > .scene, .cadre-scene > .ambiance { transition: transform .55s cubic-bezier(.2, .75, .25, 1); }
-/* Calques promus une fois pour toutes : la caméra déplace une image déjà peinte, sans repeindre la scène. */
-.cadre-scene > .scene, .cadre-scene > .zones, .cadre-scene > .ambiance { will-change: transform; }
+/* Calques promus seulement pendant le travelling. Une fenêtre ouverte cache la scène : la poussière s'éteint
+   et s'arrête, pour que la scène agrandie ne soit pas repeinte à chaque image (téléphones sans carte graphique). */
+.cadre-scene.arrivee > .scene, .cadre-scene.arrivee > .zones { will-change: transform; }
+.cadre-scene > .ambiance { transition: transform .55s cubic-bezier(.2, .75, .25, 1), opacity .3s; }
+.cadre-scene.plonge > .ambiance { opacity: 0; }
+.cadre-scene.plonge > .ambiance *, .cadre-scene.plonge > .ambiance { animation-play-state: paused; }
 /* La scène est centrée par translate(-50%, -50%) : chaque transformation de caméra le conserve. */
 .cadre-scene.plonge > .ambiance { transform: scale(var(--plongee, 1.24)); }
 .cadre-scene.plonge > .scene { transform: translate(-50%, -50%) scale(var(--plongee, 1.24)); }

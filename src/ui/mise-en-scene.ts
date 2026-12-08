@@ -121,7 +121,7 @@ export function dureeVol(reduit: boolean): number {
 }
 
 /** Nombre d'étincelles qui suivent l'objet en vol. */
-export const TRAINEE = 4;
+export const TRAINEE = 3;
 
 /** Grossissement de la caméra quand elle se rapproche d'un objet ou d'une énigme. */
 export const PLONGEE = 1.24;
