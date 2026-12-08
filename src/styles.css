@@ -81,6 +81,8 @@ button:focus-visible { outline: 2px solid var(--laiton-clair); outline-offset: 2
 .cadre-scene > .ambiance { transition: transform .55s cubic-bezier(.2, .75, .25, 1), opacity .3s; }
 .cadre-scene.plonge > .ambiance { opacity: 0; }
 .cadre-scene.plonge > .ambiance *, .cadre-scene.plonge > .ambiance { animation-play-state: paused; }
+/* Sous une fenêtre ouverte, la scène agrandie est figée (pendule, flamme, rouages) : plus rien à repeindre. */
+.cadre-scene.plonge > .scene * { animation-play-state: paused !important; }
 /* La scène est centrée par translate(-50%, -50%) : chaque transformation de caméra le conserve. */
 .cadre-scene.plonge > .ambiance { transform: scale(var(--plongee, 1.24)); }
 .cadre-scene.plonge > .scene { transform: translate(-50%, -50%) scale(var(--plongee, 1.24)); }
