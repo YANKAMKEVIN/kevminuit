@@ -19,7 +19,7 @@ import { dessinerSerre, ZONES_SERRE } from './scenes/serre';
 import { documentVue } from './vues/documents';
 import { creerEnigme } from './vues/enigmes';
 import type { Audio } from './audio';
-import { AMBIANCE, dureeCartel, dureeSceau, enigmesResolues, grains, nouvelleSalle, texteSceau, vibration } from './mise-en-scene';
+import { AMBIANCE, arcVol, decalageSurgir, dureeCartel, dureeSceau, dureeVol, enigmesResolues, grains, nouvelleSalle, PLONGEE, texteSceau, TRAINEE, viseeCamera, vibration, type Point } from './mise-en-scene';
 
 const SCENES: Readonly<Record<SalleId, { dessiner: (e: EtatJeu) => string; zones: Partial<Record<ZoneId, Rect>> }>> = {
   cabinet: { dessiner: dessinerCabinet, zones: ZONES_CABINET },
@@ -53,7 +53,9 @@ export class EcranJeu {
   /** Ambiance vivante : rayon de lune qui respire et poussière dorée qui dérive (purement décoratif). */
   private ambiance = h('div.ambiance', { 'aria-hidden': 'true' });
   /** Compteurs pour les tests de bout en bout. */
-  readonly miseEnScene = { sceaux: 0, cartels: 0 };
+  readonly miseEnScene = { sceaux: 0, cartels: 0, vols: 0, plongees: 0, travellings: 0 };
+  /** Point de l'écran que le joueur vient de toucher : la caméra s'y rapproche, les objets en partent. */
+  private origine: Point | null = null;
   private calqueZones = h('div.zones');
   private narration = h('div.narration', { role: 'status', 'aria-live': 'polite' });
   private inventaire = h('div.inventaire', { role: 'toolbar', 'aria-label': 'Inventaire' });
@@ -90,6 +92,7 @@ export class EcranJeu {
     if (this.guide) {
       this.dire([{ texte: OUVERTURE, ton: 'neutre' }], true);
       this.cartel(etat.salle);
+      this.claquement();
     }
     this.minuteur = window.setInterval(() => this.tic(), 1000);
     document.addEventListener('visibilitychange', this.surVisibilite);
@@ -204,8 +207,59 @@ export class EcranJeu {
     );
     this.el.querySelector('.cadre-scene')?.append(el);
     this.miseEnScene.cartels++;
+    this.travelling();
     if (salle !== 'cabinet') this.vibrer('salle');
     window.setTimeout(() => el.remove(), dureeCartel(this.hotes.reglages().animationsReduites));
+  }
+
+  /** Mouvement réduit (réglage du joueur ou parcours automatisé) : pas de caméra ni de vol. */
+  private get sobre(): boolean {
+    return this.hotes.reglages().animationsReduites || document.documentElement.classList.contains('sobre');
+  }
+
+  private get cadreScene(): HTMLElement | null {
+    return this.el.querySelector('.cadre-scene');
+  }
+
+  /** À l'arrivée dans une salle, la caméra recule lentement depuis le cœur de la pièce (plan d'ensemble). */
+  private travelling(): void {
+    this.miseEnScene.travellings++;
+    const cadre = this.cadreScene;
+    if (!cadre || this.sobre) return;
+    cadre.classList.remove('arrivee');
+    void cadre.offsetWidth;
+    cadre.classList.add('arrivee');
+    window.setTimeout(() => cadre.classList.remove('arrivee'), 2600);
+  }
+
+  /** Partie neuve : la porte claque derrière le joueur, la pièce tremble. */
+  private claquement(): void {
+    const cadre = this.cadreScene;
+    if (!cadre || this.sobre) return;
+    window.setTimeout(() => {
+      cadre.classList.add('claque');
+      this.hotes.audio.jouer('porte');
+      this.vibrer('echec');
+      window.setTimeout(() => cadre.classList.remove('claque'), 600);
+    }, 350);
+  }
+
+  /** La caméra se rapproche du point touché (scène et poussière ensemble), le temps qu'une fenêtre est ouverte. */
+  private plonger(p: Point): void {
+    this.miseEnScene.plongees++;
+    const cadre = this.cadreScene;
+    if (!cadre || this.sobre) return;
+    cadre.classList.remove('arrivee');
+    for (const el of [this.scene, this.ambiance]) {
+      const v = viseeCamera(p, el.getBoundingClientRect());
+      el.style.transformOrigin = `${v.x}px ${v.y}px`;
+    }
+    cadre.style.setProperty('--plongee', String(PLONGEE));
+    cadre.classList.add('plonge');
+  }
+
+  private remonter(): void {
+    this.cadreScene?.classList.remove('plonge');
   }
 
   /** Reconstruit la poussière et le rayon de lune de la salle affichée. */
@@ -257,8 +311,10 @@ export class EcranJeu {
     if (messages.some((m) => m.ton === 'echec')) this.vibrer('echec');
     else if (gains.length) this.vibrer('gain');
     if (messages.some((m) => m.ton === 'succes') || gains.length) this.selection = null;
+    const origine = this.origine;
+    this.origine = null;
     this.rendre(changeSalle);
-    for (const o of gains) this.animerGain(o);
+    gains.forEach((o, i) => this.animerGain(o, origine, i));
     if (messages.length) this.dire(messages);
     if (this.finEnCours) {
       this.fermerModale();
@@ -266,8 +322,9 @@ export class EcranJeu {
       window.setTimeout(() => this.hotes.fin(this.etat), this.hotes.reglages().animationsReduites ? 300 : 3200);
       return;
     }
-    if (ouvrirEnigme) this.ouvrirEnigme(ouvrirEnigme);
-    else if (ouvrirVue) this.ouvrirVue(ouvrirVue);
+    if ((ouvrirEnigme || ouvrirVue) && origine && !this.modale) this.plonger(origine);
+    if (ouvrirEnigme) this.ouvrirEnigme(ouvrirEnigme, origine);
+    else if (ouvrirVue) this.ouvrirVue(ouvrirVue, origine);
   }
 
   private dire(messages: { texte: string; ton: string }[], tenir = false): void {
@@ -364,6 +421,8 @@ export class EcranJeu {
       this.narration.classList.remove('visible');
       this.rendre();
     }
+    const r = this.calqueZones.querySelector(`[data-zone="${z}"]`)?.getBoundingClientRect();
+    this.origine = r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
     const objet = this.selection ?? undefined;
     this.agir(objet ? { type: 'interagir', zone: z, objet } : { type: 'interagir', zone: z });
   }
@@ -374,6 +433,8 @@ export class EcranJeu {
     else if (this.selection) {
       const a = this.selection;
       this.selection = null;
+      const r = this.inventaire.querySelector(`[data-objet="${o}"]`)?.getBoundingClientRect();
+      this.origine = r ? { x: r.left + r.width / 2, y: r.top - 40 } : null;
       this.agir({ type: 'combiner', a, b: o });
       return;
     } else {
@@ -389,18 +450,49 @@ export class EcranJeu {
     this.ouvrirModale(d.nom, h('div.examen', {}, h('div.grande-icone', { html: iconeObjet(o) }), h('p', {}, d.description)));
   }
 
-  private animerGain(o: ObjetId): void {
-    const slot = this.inventaire.querySelector(`[data-objet="${o}"]`);
-    slot?.classList.add('nouveau');
-    if (this.hotes.reglages().animationsReduites) return;
-    const vol = h('div.vol-objet', { html: iconeObjet(o) });
-    this.el.append(vol);
+  /**
+   * L'objet gagné décolle de l'endroit touché, file en arc au-dessus de la scène avec une traînée
+   * d'étincelles, et se pose dans sa poche, qui s'allume d'un anneau de laiton.
+   */
+  private animerGain(o: ObjetId, origine: Point | null, rang = 0): void {
+    this.miseEnScene.vols++;
+    const slot = this.inventaire.querySelector<HTMLElement>(`[data-objet="${o}"]`);
     const cible = slot?.getBoundingClientRect();
-    if (cible) {
-      vol.style.setProperty('--x', `${cible.left + cible.width / 2}px`);
-      vol.style.setProperty('--y', `${cible.top + cible.height / 2}px`);
+    const duree = dureeVol(this.sobre);
+    const poser = () => {
+      slot?.classList.remove('attend');
+      slot?.classList.add('nouveau');
+      slot?.append(h('span.anneau-gain', { 'aria-hidden': 'true' }));
+      window.setTimeout(() => slot?.querySelector('.anneau-gain')?.remove(), 900);
+    };
+    if (!duree || !cible || typeof Element.prototype.animate !== 'function') return poser();
+    const cadre = this.cadreScene?.getBoundingClientRect();
+    const depart = origine ?? (cadre ? { x: cadre.left + cadre.width / 2, y: cadre.top + cadre.height / 2 } : { x: innerWidth / 2, y: innerHeight / 2 });
+    const arrivee = { x: cible.left + cible.width / 2, y: cible.top + cible.height / 2 };
+    const chemin = arcVol(depart, arrivee);
+    const delai = rang * 160;
+    slot?.classList.add('attend');
+    const vol = h('div.vol-objet', { html: iconeObjet(o), 'aria-hidden': 'true' });
+    this.el.append(vol);
+    vol.animate(
+      chemin.map((p, i) => {
+        const l = i / (chemin.length - 1);
+        const echelle = l < 0.2 ? 0.6 + l * 4 : 1.4 - (l - 0.2) * 1.05;
+        return { transform: `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) scale(${echelle.toFixed(3)}) rotate(${Math.round(Math.sin(l * Math.PI) * -14)}deg)`, opacity: l < 0.08 ? 0 : 1 };
+      }),
+      { duration: duree, delay: delai, easing: 'linear', fill: 'both' },
+    ).onfinish = () => {
+      vol.remove();
+      poser();
+    };
+    for (let k = 1; k <= TRAINEE; k++) {
+      const etincelle = h('i.etincelle-vol', { 'aria-hidden': 'true' });
+      this.el.append(etincelle);
+      etincelle.animate(
+        chemin.map((p, i) => ({ transform: `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) scale(${(1 - k * 0.17).toFixed(2)})`, opacity: i === 0 ? 0 : 0.95 - k * 0.15 })),
+        { duration: duree, delay: delai + k * 55, easing: 'linear', fill: 'both' },
+      ).onfinish = () => etincelle.remove();
     }
-    window.setTimeout(() => vol.remove(), 900);
   }
 
   private flashZones(): void {
@@ -433,12 +525,12 @@ export class EcranJeu {
     this.ouvrirModale('Besoin d’aide ?', corps);
   }
 
-  private ouvrirVue(v: VueId): void {
+  private ouvrirVue(v: VueId, origine: Point | null = null): void {
     const d = documentVue(v, this.etat);
-    this.ouvrirModale(d.titre, h('div.document', { html: d.html }));
+    this.ouvrirModale(d.titre, h('div.document', { html: d.html }), '', origine);
   }
 
-  private ouvrirEnigme(id: EnigmeId): void {
+  private ouvrirEnigme(id: EnigmeId, origine: Point | null = null): void {
     const vue = creerEnigme(id, this.etat, {
       clic: () => this.hotes.audio.jouer('clic'),
       soumettre: (rep) => {
@@ -448,19 +540,29 @@ export class EcranJeu {
         return ok;
       },
     });
-    this.ouvrirModale(vue.titre, h('div.enigme', {}, h('p.consigne', {}, vue.consigne), vue.el), `modale-${id}`);
+    this.ouvrirModale(vue.titre, h('div.enigme', {}, h('p.consigne', {}, vue.consigne), vue.el), `modale-${id}`, origine);
   }
 
-  ouvrirModale(titre: string, contenu: HTMLElement, classe = ''): void {
+  ouvrirModale(titre: string, contenu: HTMLElement, classe = '', origine: Point | null = null): void {
+    const plonge = this.cadreScene?.classList.contains('plonge') ?? false;
     this.fermerModale();
     const fermer = h('button.fermer', { 'aria-label': 'Fermer', 'data-test': 'fermer', on: { click: () => this.fermerModale() } }, '×');
     const panneau = h('div.panneau', { role: 'dialog', 'aria-modal': 'true', 'aria-label': titre }, h('div.entete-panneau', {}, h('h2', {}, titre), fermer), contenu);
     this.modale = h('div.modale' + (classe ? `.${classe}` : ''), { 'data-test': 'modale', on: { click: (e) => e.target === this.modale && this.fermerModale() } }, panneau);
     this.el.append(this.modale);
+    if (origine && !this.sobre) {
+      // Le panneau surgit de l'objet touché pendant que la caméra s'en rapproche.
+      if (plonge) this.cadreScene?.classList.add('plonge');
+      const d = decalageSurgir(origine, this.modale.getBoundingClientRect());
+      this.modale.classList.add('plongee');
+      panneau.style.setProperty('--dx', `${d.x}px`);
+      panneau.style.setProperty('--dy', `${d.y}px`);
+    }
     fermer.focus({ preventScroll: true });
   }
 
   fermerModale(): void {
+    this.remonter();
     this.modale?.remove();
     this.modale = null;
   }

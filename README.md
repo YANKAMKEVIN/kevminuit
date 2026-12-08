@@ -31,6 +31,17 @@ L'observatoire respire, façon The Room : poussière dorée qui dérive dans un 
 
 ![Avant / après](docs/captures/mise-en-scene-avant-apres.webp)
 
+## Caméra et objets (1.5.0)
+
+Comme dans The Room, la caméra vit avec le joueur (`src/ui/mise-en-scene.ts`, appliqué dans `jeu.ts`) :
+
+- à l'arrivée dans une salle, elle recule lentement depuis le cœur de la pièce ; en partie neuve, la porte claque et le cabinet tremble ;
+- toucher un document ou une énigme rapproche la caméra de l'objet, et la fenêtre surgit de l'endroit touché ;
+- un objet ramassé décolle de la scène, file en arc avec une traînée d'étincelles et se pose dans sa poche, qui s'allume d'un anneau de laiton ;
+- rien de tout cela en mouvement réduit ni en parcours automatisé.
+
+![Avant / après](docs/captures/camera-avant-apres.webp)
+
 ## Architecture
 
 ```
