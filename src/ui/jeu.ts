@@ -89,6 +89,8 @@ export class EcranJeu {
       h('footer.pied', {}, this.detail, this.inventaire),
     );
     this.rendre(true);
+    // Le joueur a la main : dès qu'il touche la scène, le travelling et le tremblement s'arrêtent net.
+    this.cadreScene?.addEventListener('pointerdown', () => this.cadreScene?.classList.remove('arrivee', 'claque'), { capture: true, passive: true });
     if (this.guide) {
       this.dire([{ texte: OUVERTURE, ton: 'neutre' }], true);
       this.cartel(etat.salle);
@@ -229,7 +231,7 @@ export class EcranJeu {
     cadre.classList.remove('arrivee');
     void cadre.offsetWidth;
     cadre.classList.add('arrivee');
-    window.setTimeout(() => cadre.classList.remove('arrivee'), 2600);
+    window.setTimeout(() => cadre.classList.remove('arrivee'), 1400);
   }
 
   /** Partie neuve : la porte claque derrière le joueur, la pièce tremble. */

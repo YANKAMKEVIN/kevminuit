@@ -72,15 +72,17 @@ button:focus-visible { outline: 2px solid var(--laiton-clair); outline-offset: 2
 @keyframes anneau-gain { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
 
 /* Caméra : elle se rapproche de ce qu'on touche, recule à l'arrivée dans une salle, tremble quand la porte claque. */
-.cadre-scene > .scene, .cadre-scene > .ambiance { transition: transform .55s cubic-bezier(.2, .75, .25, 1), filter .55s; }
+/* Seule la transformation bouge (calque composité) : aucun filtre animé, trop coûteux sur les téléphones modestes. */
+.cadre-scene > .scene, .cadre-scene > .ambiance { transition: transform .55s cubic-bezier(.2, .75, .25, 1); }
+/* Calques promus une fois pour toutes : la caméra déplace une image déjà peinte, sans repeindre la scène. */
+.cadre-scene > .scene, .cadre-scene > .zones, .cadre-scene > .ambiance { will-change: transform; }
 /* La scène est centrée par translate(-50%, -50%) : chaque transformation de caméra le conserve. */
-.cadre-scene.plonge > .ambiance { transform: scale(var(--plongee, 1.24)); filter: brightness(.85); }
-.cadre-scene.plonge > .scene { transform: translate(-50%, -50%) scale(var(--plongee, 1.24)); filter: brightness(.85); }
+.cadre-scene.plonge > .ambiance { transform: scale(var(--plongee, 1.24)); }
+.cadre-scene.plonge > .scene { transform: translate(-50%, -50%) scale(var(--plongee, 1.24)); }
 /* Les zones tactiles (et la main fantôme) suivent le travelling, pour rester sur leurs objets. */
 .cadre-scene.arrivee > .scene, .cadre-scene.arrivee > .zones, .cadre-scene.arrivee > .ambiance { transform-origin: 50% 55% !important; }
-.cadre-scene.arrivee > .ambiance { animation: travelling 2.4s cubic-bezier(.15, .6, .3, 1) both; }
-.cadre-scene.arrivee > .scene, .cadre-scene.arrivee > .zones { animation: travelling-scene 2.4s cubic-bezier(.15, .6, .3, 1) both; }
-.cadre-scene.arrivee > .scene.fondu { animation: fondu .7s ease both, travelling-scene 2.4s cubic-bezier(.15, .6, .3, 1) both; }
+.cadre-scene.arrivee > .scene, .cadre-scene.arrivee > .zones { animation: travelling-scene 1.3s cubic-bezier(.15, .6, .3, 1) both; }
+.cadre-scene.arrivee > .scene.fondu { animation: fondu .7s ease both, travelling-scene 1.3s cubic-bezier(.15, .6, .3, 1) both; }
 @keyframes travelling { from { transform: scale(1.16) translateY(1.5%); } to { transform: none; } }
 @keyframes travelling-scene { from { transform: translate(-50%, -50%) scale(1.16) translateY(1.5%); } to { transform: translate(-50%, -50%); } }
 .cadre-scene.claque { animation: claque .5s cubic-bezier(.3, .7, .4, 1); }
