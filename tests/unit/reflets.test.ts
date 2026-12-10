@@ -1,6 +1,6 @@
-// Reflets de minuit : la lune balaie les objets pas encore touchés, revient après 30 s sans geste.
+// Reflets de minuit : la lune balaie les objets pas encore touchés, une fois par arrivée.
 import { describe, expect, it } from 'vitest';
-import { delaiReflet, doitRelancer, ONDE_DUREE, ordreReflets, REFLET_DUREE, REFLET_INACTIF } from '../../src/ui/reflets';
+import { delaiReflet, ONDE_DUREE, ordreReflets, REFLET_ARRIVEE, REFLET_DUREE } from '../../src/ui/reflets';
 import { ZONES_CABINET } from '../../src/ui/scenes/cabinet';
 
 const cabinet = Object.entries(ZONES_CABINET).map(([id, r]) => ({ id, r: r! }));
@@ -34,11 +34,9 @@ describe('rythme', () => {
     expect(delaiReflet(0, 1)).toBe(0);
   });
 
-  it('revient après 30 s sans geste, pas plus souvent', () => {
-    expect(REFLET_INACTIF).toBe(30_000);
-    expect(doitRelancer(60_000, 60_000 - REFLET_INACTIF, 0)).toBe(true);
-    expect(doitRelancer(60_000, 45_000, 0)).toBe(false);
-    expect(doitRelancer(60_000, 0, 40_000)).toBe(false);
+  it('attend la fin du travelling d’arrivée avant de briller', () => {
+    expect(REFLET_ARRIVEE).toBeGreaterThanOrEqual(1300);
+    expect(REFLET_ARRIVEE).toBeLessThanOrEqual(2000);
   });
 
   it('l’onde d’un toucher dans le vide est brève', () => {

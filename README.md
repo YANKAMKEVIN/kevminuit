@@ -47,7 +47,6 @@ Comme dans The Room, la caméra vit avec le joueur (`src/ui/mise-en-scene.ts`, a
 La scène invite à toucher, sans jamais jouer à la place du joueur (`src/ui/reflets.ts`, appliqué dans `jeu.ts`) :
 
 - en arrivant dans une salle, et juste après la lettre d'ouverture, une étincelle de lune s'allume tour à tour sur les objets pas encore touchés, dans l'ordre de lecture ;
-- après 30 s sans geste, le balayage revient, sur les seuls objets encore inexplorés ;
 - toucher un endroit vide fait naître une onde de laiton : aucun toucher n'est perdu ;
 - l'étincelle est petite et n'anime que transformation et opacité (rien à repeindre), pour rester fluide sur l'émulateur Android sans carte graphique ; rien en mouvement réduit, sauf l'onde qui s'efface simplement.
 

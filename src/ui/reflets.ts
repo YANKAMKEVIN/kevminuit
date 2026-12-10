@@ -3,7 +3,6 @@
  * utile accroche la lumière.
  * - En arrivant dans une salle (et juste après la lettre d'ouverture), un reflet de lune balaie un à un
  *   les objets qu'on n'a pas encore touchés, dans l'ordre de lecture.
- * - Après 30 s sans geste, le balayage revient, sur les seuls objets encore inexplorés.
  * - Toucher un endroit vide fait naître une onde de laiton : aucun toucher n'est perdu.
  * Fonctions pures, testées dans tests/unit/reflets.test.ts ; jeu.ts les applique.
  */
@@ -15,8 +14,6 @@ export const REFLET_ARRIVEE = 1500;
 export const REFLET_PAS = 170;
 /** Durée (ms) du passage du reflet sur un objet. */
 export const REFLET_DUREE = 950;
-/** Inactivité (ms) après laquelle le balayage revient. */
-export const REFLET_INACTIF = 30_000;
 /** Durée (ms) de l'onde sur un endroit vide. */
 export const ONDE_DUREE = 600;
 
@@ -35,7 +32,3 @@ export function delaiReflet(i: number, n: number): number {
   return Math.round(i * pas);
 }
 
-/** Le balayage doit-il revenir ? Assez de temps sans geste, et depuis le dernier balayage. */
-export function doitRelancer(maintenant: number, dernierGeste: number, dernierReflet: number): boolean {
-  return maintenant - dernierGeste >= REFLET_INACTIF && maintenant - dernierReflet >= REFLET_INACTIF;
-}

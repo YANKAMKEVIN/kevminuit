@@ -19,7 +19,7 @@ import { dessinerSerre, ZONES_SERRE } from './scenes/serre';
 import { documentVue } from './vues/documents';
 import { creerEnigme } from './vues/enigmes';
 import type { Audio } from './audio';
-import { delaiReflet, doitRelancer, ONDE_DUREE, ordreReflets, REFLET_ARRIVEE, REFLET_DUREE } from './reflets';
+import { delaiReflet, ONDE_DUREE, ordreReflets, REFLET_ARRIVEE, REFLET_DUREE } from './reflets';
 import { AMBIANCE, arcVol, decalageSurgir, dureeCartel, dureeSceau, dureeVol, enigmesResolues, grains, nouvelleSalle, PLONGEE, texteSceau, TRAINEE, viseeCamera, vibration, type Point } from './mise-en-scene';
 
 const SCENES: Readonly<Record<SalleId, { dessiner: (e: EtatJeu) => string; zones: Partial<Record<ZoneId, Rect>> }>> = {
@@ -57,8 +57,6 @@ export class EcranJeu {
   readonly miseEnScene = { sceaux: 0, cartels: 0, vols: 0, plongees: 0, travellings: 0, reflets: 0, objetsReflets: 0, ondes: 0 };
   /** Objets déjà touchés pendant cette session : le reflet de lune ne revient plus sur eux. */
   private touchees = new Set<ZoneId>();
-  private dernierGeste = performance.now();
-  private dernierReflet = 0;
   /** Un balayage attend qu'une fenêtre se ferme (ou la fin du guide). */
   private refletsDus = false;
   private minuteurReflets = 0;
@@ -99,7 +97,6 @@ export class EcranJeu {
     this.rendre(true);
     // Le joueur a la main : dès qu'il touche la scène, le travelling et le tremblement s'arrêtent net.
     this.cadreScene?.addEventListener('pointerdown', () => this.cadreScene?.classList.remove('arrivee', 'claque'), { capture: true, passive: true });
-    this.el.addEventListener('pointerdown', () => (this.dernierGeste = performance.now()), { capture: true, passive: true });
     // Toucher un endroit vide de la scène : une onde de laiton répond, aucun toucher n'est perdu.
     this.calqueZones.addEventListener('pointerdown', (ev) => {
       if (ev.target === this.calqueZones) this.onde(ev.offsetX, ev.offsetY);
@@ -162,7 +159,6 @@ export class EcranJeu {
   }
 
   private tic(): void {
-    if (!this.guide && !this.modale && !this.etat.fini && !document.hidden && !this.enVeille && doitRelancer(performance.now(), this.dernierGeste, this.dernierReflet)) this.reflets();
     const ecart = this.chrono.tic(performance.now(), !document.hidden && !this.enVeille && !this.etat.fini);
     if (ecart <= 0) return;
     this.etat = appliquer(this.etat, { type: 'temps', ms: ecart }).etat;
@@ -599,7 +595,6 @@ export class EcranJeu {
   /** Un reflet de lune balaie un à un les objets que le joueur n'a pas encore touchés. */
   private reflets(): void {
     this.refletsDus = false;
-    this.dernierReflet = performance.now();
     if (this.sobre) return;
     const zones = SCENES[this.etat.salle].zones;
     const presentes = [...this.calqueZones.querySelectorAll<HTMLElement>('.zone')]

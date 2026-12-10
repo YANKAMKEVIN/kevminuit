@@ -65,7 +65,7 @@ button:focus-visible { outline: 2px solid var(--laiton-clair); outline-offset: 2
 
 /* Reflets de minuit : une étincelle de lune s'allume tour à tour sur les objets pas encore touchés.
    Petite surface, transform et opacité seulement : rien à repeindre, fluide même sur l'émulateur sans carte graphique. */
-.reflet { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; pointer-events: none; opacity: 0; transform: scale(.4); contain: strict; will-change: transform, opacity; animation: reflet .95s ease-out both; background: radial-gradient(circle, rgba(255, 246, 214, .7) 0, rgba(236, 210, 140, .3) 30%, transparent 62%); border-radius: 50%; }
+.reflet { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; pointer-events: none; opacity: 0; transform: scale(.4); contain: strict; animation: reflet .95s ease-out both; background: radial-gradient(circle, rgba(255, 246, 214, .7) 0, rgba(236, 210, 140, .3) 30%, transparent 62%); border-radius: 50%; }
 .reflet-eclat { position: absolute; inset: 8px; background: radial-gradient(circle, #fffbe8 0 9%, transparent 10%), linear-gradient(transparent 47%, rgba(255, 250, 228, .95) 47% 53%, transparent 53%), linear-gradient(90deg, transparent 47%, rgba(255, 250, 228, .95) 47% 53%, transparent 53%); border-radius: 50%; transform: rotate(-45deg); animation: reflet-eclat .95s ease-out both; animation-delay: inherit; }
 @keyframes reflet { 0% { opacity: 0; transform: scale(.4); } 35% { opacity: 1; transform: scale(1.1); } 70% { opacity: .85; transform: scale(1); } 100% { opacity: 0; transform: scale(.6); } }
 @keyframes reflet-eclat { from { transform: rotate(-45deg); } to { transform: rotate(45deg); } }
