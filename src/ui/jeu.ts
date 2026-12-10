@@ -162,7 +162,7 @@ export class EcranJeu {
   }
 
   private tic(): void {
-    if (!this.guide && !this.modale && !this.etat.fini && !document.hidden && doitRelancer(performance.now(), this.dernierGeste, this.dernierReflet)) this.reflets();
+    if (!this.guide && !this.modale && !this.etat.fini && !document.hidden && !this.enVeille && doitRelancer(performance.now(), this.dernierGeste, this.dernierReflet)) this.reflets();
     const ecart = this.chrono.tic(performance.now(), !document.hidden && !this.enVeille && !this.etat.fini);
     if (ecart <= 0) return;
     this.etat = appliquer(this.etat, { type: 'temps', ms: ecart }).etat;
@@ -592,7 +592,7 @@ export class EcranJeu {
     this.refletsDus = true;
     window.clearTimeout(this.minuteurReflets);
     this.minuteurReflets = window.setTimeout(() => {
-      if (!this.modale && !this.guide && !this.etat.fini) this.reflets();
+      if (!this.modale && !this.guide && !this.etat.fini && !document.hidden && !this.enVeille) this.reflets();
     }, ms);
   }
 
