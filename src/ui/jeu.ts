@@ -19,6 +19,7 @@ import { dessinerSerre, ZONES_SERRE } from './scenes/serre';
 import { documentVue } from './vues/documents';
 import { creerEnigme } from './vues/enigmes';
 import type { Audio } from './audio';
+import { delaiReflet, doitRelancer, ONDE_DUREE, ordreReflets, REFLET_ARRIVEE, REFLET_DUREE } from './reflets';
 import { AMBIANCE, arcVol, decalageSurgir, dureeCartel, dureeSceau, dureeVol, enigmesResolues, grains, nouvelleSalle, PLONGEE, texteSceau, TRAINEE, viseeCamera, vibration, type Point } from './mise-en-scene';
 
 const SCENES: Readonly<Record<SalleId, { dessiner: (e: EtatJeu) => string; zones: Partial<Record<ZoneId, Rect>> }>> = {
@@ -53,7 +54,14 @@ export class EcranJeu {
   /** Ambiance vivante : rayon de lune qui respire et poussière dorée qui dérive (purement décoratif). */
   private ambiance = h('div.ambiance', { 'aria-hidden': 'true' });
   /** Compteurs pour les tests de bout en bout. */
-  readonly miseEnScene = { sceaux: 0, cartels: 0, vols: 0, plongees: 0, travellings: 0 };
+  readonly miseEnScene = { sceaux: 0, cartels: 0, vols: 0, plongees: 0, travellings: 0, reflets: 0, objetsReflets: 0, ondes: 0 };
+  /** Objets déjà touchés pendant cette session : le reflet de lune ne revient plus sur eux. */
+  private touchees = new Set<ZoneId>();
+  private dernierGeste = performance.now();
+  private dernierReflet = 0;
+  /** Un balayage attend qu'une fenêtre se ferme (ou la fin du guide). */
+  private refletsDus = false;
+  private minuteurReflets = 0;
   /** Point de l'écran que le joueur vient de toucher : la caméra s'y rapproche, les objets en partent. */
   private origine: Point | null = null;
   private calqueZones = h('div.zones');
@@ -91,6 +99,11 @@ export class EcranJeu {
     this.rendre(true);
     // Le joueur a la main : dès qu'il touche la scène, le travelling et le tremblement s'arrêtent net.
     this.cadreScene?.addEventListener('pointerdown', () => this.cadreScene?.classList.remove('arrivee', 'claque'), { capture: true, passive: true });
+    this.el.addEventListener('pointerdown', () => (this.dernierGeste = performance.now()), { capture: true, passive: true });
+    // Toucher un endroit vide de la scène : une onde de laiton répond, aucun toucher n'est perdu.
+    this.calqueZones.addEventListener('pointerdown', (ev) => {
+      if (ev.target === this.calqueZones) this.onde(ev.offsetX, ev.offsetY);
+    });
     if (this.guide) {
       this.dire([{ texte: OUVERTURE, ton: 'neutre' }], true);
       this.cartel(etat.salle);
@@ -115,6 +128,7 @@ export class EcranJeu {
   detruire(): void {
     window.clearInterval(this.minuteur);
     window.clearTimeout(this.minuteurNarration);
+    window.clearTimeout(this.minuteurReflets);
     document.removeEventListener('visibilitychange', this.surVisibilite);
     this.hotes.sauver(this.etat);
   }
@@ -148,6 +162,7 @@ export class EcranJeu {
   }
 
   private tic(): void {
+    if (!this.guide && !this.modale && !this.etat.fini && !document.hidden && doitRelancer(performance.now(), this.dernierGeste, this.dernierReflet)) this.reflets();
     const ecart = this.chrono.tic(performance.now(), !document.hidden && !this.enVeille && !this.etat.fini);
     if (ecart <= 0) return;
     this.etat = appliquer(this.etat, { type: 'temps', ms: ecart }).etat;
@@ -351,6 +366,7 @@ export class EcranJeu {
       this.scene.classList.add('fondu');
       this.salleAffichee = e.salle;
       this.rendreAmbiance(e.salle);
+      if (!this.guide) this.programmerReflets(REFLET_ARRIVEE);
     }
     this.scene.innerHTML = def.dessiner(e);
     this.scene.dataset.salle = e.salle;
@@ -418,10 +434,12 @@ export class EcranJeu {
 
   private toucherZone(z: ZoneId): void {
     this.hotes.audio.reveiller();
+    this.touchees.add(z);
     if (this.guide) {
       this.guide = false;
       this.narration.classList.remove('visible');
       this.rendre();
+      this.refletsDus = true;
     }
     const r = this.calqueZones.querySelector(`[data-zone="${z}"]`)?.getBoundingClientRect();
     this.origine = r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
@@ -567,5 +585,44 @@ export class EcranJeu {
     this.remonter();
     this.modale?.remove();
     this.modale = null;
+    if (this.refletsDus) this.programmerReflets(380);
+  }
+
+  private programmerReflets(ms: number): void {
+    this.refletsDus = true;
+    window.clearTimeout(this.minuteurReflets);
+    this.minuteurReflets = window.setTimeout(() => {
+      if (!this.modale && !this.guide && !this.etat.fini) this.reflets();
+    }, ms);
+  }
+
+  /** Un reflet de lune balaie un à un les objets que le joueur n'a pas encore touchés. */
+  private reflets(): void {
+    this.refletsDus = false;
+    this.dernierReflet = performance.now();
+    if (this.sobre) return;
+    const zones = SCENES[this.etat.salle].zones;
+    const presentes = [...this.calqueZones.querySelectorAll<HTMLElement>('.zone')]
+      .map((b) => ({ id: b.dataset.zone as ZoneId, b }))
+      .filter((z) => zones[z.id]);
+    const ordre = ordreReflets(presentes.map((z) => ({ id: z.id, r: zones[z.id]! })), this.touchees);
+    if (!ordre.length) return;
+    this.miseEnScene.reflets++;
+    ordre.forEach((id, i) => {
+      const b = presentes.find((z) => z.id === id)!.b;
+      const delai = delaiReflet(i, ordre.length);
+      const reflet = h('span.reflet', { 'aria-hidden': 'true', style: `animation-delay:${delai}ms` }, h('span.reflet-eclat'));
+      b.append(reflet);
+      this.miseEnScene.objetsReflets++;
+      window.setTimeout(() => reflet.remove(), delai + REFLET_DUREE + 50);
+    });
+  }
+
+  /** Onde de laiton à l'endroit vide touché. */
+  private onde(x: number, y: number): void {
+    this.miseEnScene.ondes++;
+    const el = h('span.onde', { 'aria-hidden': 'true', style: `left:${x}px;top:${y}px` });
+    this.calqueZones.append(el);
+    window.setTimeout(() => el.remove(), ONDE_DUREE);
   }
 }
