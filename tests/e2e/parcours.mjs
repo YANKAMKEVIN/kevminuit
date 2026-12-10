@@ -397,6 +397,17 @@ console.log('Caméra et vols');
   verifier(plonge.cadre && plonge.modale && parseInt(plonge.dx) > 50, `toucher la lettre : la caméra s’en rapproche et la lettre surgit de la table (${JSON.stringify(plonge)})`);
   await page.locator('[data-test=modale] [data-test=fermer]').click();
   verifier((await page.locator('.cadre-scene.plonge').count()) === 0, 'fermer la lettre : la caméra recule');
+  // Reflets de minuit : la lettre lue, un reflet de lune balaie les autres objets, un à un.
+  await pause(520);
+  const reflets = await page.evaluate(() => ({ n: document.querySelectorAll('.zone .reflet').length, lettre: !!document.querySelector('[data-zone=lettre] .reflet') }));
+  verifier(reflets.n >= 4 && !reflets.lettre, `reflets : la lune balaie ${reflets.n} objets pas encore touchés, pas la lettre déjà lue`);
+  await pause(450);
+  await capture('28_reflets');
+  await pause(2200);
+  verifier((await page.locator('.reflet').count()) === 0, 'reflets : le balayage s’efface de lui-même');
+  const calque = await page.locator('.zones').boundingBox();
+  await page.mouse.click(calque.x + calque.width * 0.5, calque.y + calque.height * 0.04);
+  verifier((await page.locator('.zones .onde').count()) === 1, 'toucher un endroit vide : une onde de laiton répond');
   const bougie = await page.locator('[data-zone=bougie]').boundingBox();
   await page.locator('[data-zone=bougie]').click();
   await pause(320);
